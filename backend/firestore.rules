@@ -27,15 +27,24 @@ service cloud.firestore {
         && request.resource.data.payload.size() <= 750000;
       allow list, delete: if false;
     }
+    // The gateway uses <uid>_<dataset> as the document ID. Authorize an
+    // owner's missing document without needing a nonexistent ownerUid field.
+    function ownAdvisorRequestId(requestId) {
+      return request.auth != null
+        && (requestId == request.auth.uid + '_primary'
+          || requestId == request.auth.uid + '_alternate');
+    }
     match /masar_advisor_requests/{requestId} {
-      allow get: if admin() || (request.auth != null && resource.data.ownerUid == request.auth.uid);
+      allow get: if admin() || (ownAdvisorRequestId(requestId)
+        && (!exists(/databases/$(database)/documents/masar_advisor_requests/$(requestId))
+          || resource.data.ownerUid == request.auth.uid));
       allow list: if admin();
-      allow create: if request.auth != null
+      allow create: if ownAdvisorRequestId(requestId)
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['ownerUid','payload'])
         && request.resource.data.payload is string
         && request.resource.data.payload.size() <= 750000;
-      allow update: if (admin() || (request.auth != null && resource.data.ownerUid == request.auth.uid))
+      allow update: if (admin() || (ownAdvisorRequestId(requestId) && resource.data.ownerUid == request.auth.uid))
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.keys().hasOnly(['ownerUid','payload'])
         && request.resource.data.payload is string

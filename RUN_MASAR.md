@@ -82,3 +82,11 @@ If a password is accepted by Firebase but login reports a verification error, ch
 ```
 
 This checks the public certificate endpoint, Firebase project ID and approximate clock difference from Google, without asking for credentials or printing tokens. If the clock is incorrect, use Windows Settings → Time & language → Date & time → Set time automatically → Sync now. If HTTPS is unavailable, check your internet, proxy and trusted certificates; do not disable certificate verification. The configured Firebase project must remain `hakuna-matata-b7a27`.
+
+### Advisor feedback unavailable after sign-in
+
+The advisor request collection uses document IDs `<Firebase UID>_primary` and `<Firebase UID>_alternate`. An authenticated student with no request must be allowed to read their own missing document so Firestore returns 404 rather than 403. Other students' requests must remain private.
+
+In Firebase Console for `hakuna-matata-b7a27`, open Firestore Database → Rules, replace the rules with the current contents of `backend/firestore.rules`, and click **Publish**. Pulling this repository does not deploy rules automatically. Do not use public read/write rules. Then restart with `START_MASAR.bat` and open `/masar-start`. Sign in and use Advisor review → Refresh feedback (or the admin dashboard's Refresh button) to retry if needed. Sign-in no longer fails solely because the advisor collection is unavailable; genuine profile/authentication errors still prevent entry.
+
+Verify with Rules Playground: a student can get their own missing request ID and their existing request, cannot get another student's request ID (whether or not it exists), and cannot create a request under another student's ID. An active admin can read/list requests; anonymous users cannot. Verify create/update and an admin review on test accounts before relying on the live feature.
