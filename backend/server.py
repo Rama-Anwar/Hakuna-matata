@@ -287,6 +287,38 @@ def advisor(p:dict,user=Depends(auth)):
     s['advisorRequested']=True;write(user,k,s,v)
     return {'advisorRequested':True,'message':'Advisor review request submitted.'}
 
+@app.post('/api/advisor/status')
+def advisor_status(p:dict,user=Depends(auth)):
+    k=dataset(p,user)
+    request_id=f"{user[0]}_{k}"
+    r=fs(user,'GET',f'masar_advisor_requests/{request_id}')
+    if r.status_code==404:return {}
+    if r.status_code!=200:fail(503,'Could not load advisor feedback.')
+    fields=r.json().get('fields',{})
+    if fields.get('ownerUid',{}).get('stringValue')!=user[0]:fail(403,'Not your advisor request.')
+    try:return json.loads(fields['payload']['stringValue'])
+    except (KeyError,TypeError,ValueError):fail(503,'Advisor feedback is invalid.')
+
+@app.post('/api/admin/advisor-requests/review')
+def admin_review_advisor_request(p:dict,user=Depends(admin_required)):
+    request_id=p.get('id')
+    message=p.get('advisorMessage','')
+    if not isinstance(request_id,str) or not request_id or len(request_id)>200:fail(400,'Invalid request ID.')
+    if not isinstance(message,str) or len(message)>5000:fail(400,'Feedback must be 5000 characters or fewer.')
+    r=fs(user,'GET',f'masar_advisor_requests/{request_id}')
+    if r.status_code==404:fail(404,'Advisor request not found.')
+    if r.status_code!=200:fail(503,'Could not load advisor request.')
+    fields=r.json().get('fields',{})
+    try:item=json.loads(fields['payload']['stringValue'])
+    except (KeyError,TypeError,ValueError):fail(503,'Advisor request is invalid.')
+    item['status']='approved'
+    item['advisorMessage']=message.strip()
+    item['reviewedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    payload=json.dumps(item,ensure_ascii=False,separators=(',',':'))
+    saved=fs(user,'PATCH',f'masar_advisor_requests/{request_id}',json={'fields':{'ownerUid':fields['ownerUid'],'payload':{'stringValue':payload}}})
+    if saved.status_code not in (200,201):fail(503,'Could not save advisor review.')
+    return {'ok':True,'request':item}
+
 @app.post('/api/admin/advisor-requests')
 def admin_advisor_requests(p:dict,user=Depends(admin_required)):
     r=fs(user,'GET','masar_advisor_requests',params={'pageSize':100})
