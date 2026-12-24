@@ -23,7 +23,7 @@ Future<void> refresh() async {
  if(DateTime.now().isBefore(expires)) return;
  final r=await http.post(Uri.parse('https://securetoken.googleapis.com/v1/token?key=$firebaseKey'),body:{'grant_type':'refresh_token','refresh_token':refreshToken??''}).timeout(const Duration(seconds:20));
  if(r.statusCode!=200){signOut();throw Exception('Session expired. Sign in again.');}
- final j=obj(jsonDecode(r.body));token=j['id_token'];refreshToken=j['refresh_token'];expires=DateTime.now().add(Duration(seconds:(int.tryParse('${j['expires_in']}')??3600)-60));
+ final j=obj(jsonDecode(utf8.decode(r.bodyBytes)));token=j['id_token'];refreshToken=j['refresh_token'];expires=DateTime.now().add(Duration(seconds:(int.tryParse('${j['expires_in']}')??3600)-60));
 }
   bool get connected => apiBase.isNotEmpty && token != null;
   Future<J> signIn(String email, String password, {bool create = false}) async {
@@ -43,7 +43,7 @@ Future<void> refresh() async {
           }),
         )
         .timeout(const Duration(seconds: 20));
-    final json = obj(jsonDecode(res.body));
+    final json = obj(jsonDecode(utf8.decode(res.bodyBytes)));
     if (res.statusCode != 200)
       throw Exception(
         'Sign-in failed. Check your credentials and configuration.',
@@ -68,7 +68,7 @@ Future<void> refresh() async {
           body: jsonEncode({'dataset':dataset,...payload}),
         )
         .timeout(const Duration(seconds: 90));
-    final data = obj(jsonDecode(response.body));
+    final data = obj(jsonDecode(utf8.decode(response.bodyBytes)));
     if (response.statusCode >= 400)
       throw Exception(data['message'] ?? 'Backend request failed.');
     return data;
