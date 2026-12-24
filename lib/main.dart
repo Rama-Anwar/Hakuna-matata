@@ -167,7 +167,7 @@ class _WorkspaceState extends State<Workspace> {
       guideResult = {},
       whatIf = {},
       gpa = {};
-  List<J> guide = [], draft = [], saved = [];
+  List<J> guide = [], draft = [], saved = [], advisorRequests = [];
   bool isAdmin = false;
   String? catalogBase64, timetableBase64, catalogFile, timetableFile;
   int? catalogRows, timetableRows;
@@ -2236,10 +2236,42 @@ class _WorkspaceState extends State<Workspace> {
     ));
   }
 
+  Future<void> loadAdvisorRequests() async {
+    final result=await service.post('/admin/advisor-requests',{});
+    advisorRequests=rows(result['requests']);
+  }
+
   Widget adminPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(t('Admin dashboard', 'لوحة الإدارة'),t('Manage academic data used by students and the AI advisor.', 'إدارة البيانات الأكاديمية المستخدمة من الطلبة والمساعد الذكي.')),
+      space(),
+      card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Expanded(child:heading(t('Advisor review requests', 'طلبات مراجعة المرشد'),t('Student-submitted schedules waiting for review.', 'الجداول التي أرسلها الطلبة بانتظار المراجعة.'))),
+          OutlinedButton.icon(onPressed:busy?null:()=>perform(loadAdvisorRequests),icon:Icon(Icons.refresh),label:Text(t('Refresh','تحديث'))),
+        ]),
+        space(12),
+        if(advisorRequests.isEmpty) Text(t('No advisor review requests yet.', 'لا توجد طلبات مراجعة حتى الآن.'),style:TextStyle(color:muted))
+        else ...[
+          Text(t('${advisorRequests.length} request(s)', '${advisorRequests.length} طلب/طلبات'),style:TextStyle(color:muted)),
+          for(final q in advisorRequests) ...[
+            Divider(color:line),
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:CircleAvatar(backgroundColor:lavender,child:Icon(Icons.support_agent_outlined,color:purple)),
+              title:Text(t('Student ${q['studentRef'] ?? '—'} · ${q['dataset'] ?? ''}', 'طالب ${q['studentRef'] ?? '—'} · ${q['dataset'] ?? ''}')),
+              subtitle:Text('${q['submittedAt'] ?? ''} · ${q['status'] ?? 'pending'}'),
+              trailing:pill(t('Pending','قيد المراجعة'),color:amber),
+            ),
+            if(obj(q['schedule']).isNotEmpty) ...[
+              Text(t('Schedule: ${obj(q['schedule'])['hours'] ?? '—'} credits', 'الجدول: ${obj(q['schedule'])['hours'] ?? '—'} ساعة'),style:TextStyle(fontWeight:FontWeight.w600)),
+              for(final section in rows(obj(q['schedule'])['sections']))
+                Padding(padding:EdgeInsetsDirectional.only(start:12,top:4),child:Text('${section['code'] ?? ''} · ${section['name'] ?? ''} · ${section['days'] ?? ''} ${section['start'] ?? ''}-${section['end'] ?? ''}',style:TextStyle(color:muted))),
+            ],
+          ],
+        ],
+      ])),
       space(),
       card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         heading(t('Data administration', 'إدارة البيانات'),t('Upload your catalog and timetable, review validation, then publish.', 'ارفع دليل المواد والجدول وراجع التحقق ثم انشرهما.')),
@@ -2287,7 +2319,7 @@ class _WorkspaceState extends State<Workspace> {
     final record=await service.post('/profile',{});
     isAdmin=record['isAdmin']==true;
     snapshot=obj(record['snapshot']);confirmed=snapshot['confirmed']==true;
-    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;reportedGpa.clear();reportedCredits.clear();
+    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;advisorRequests=isAdmin?rows((await service.post('/admin/advisor-requests',{}))['requests']):[];reportedGpa.clear();reportedCredits.clear();
   }
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
