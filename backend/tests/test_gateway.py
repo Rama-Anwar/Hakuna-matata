@@ -25,8 +25,24 @@ class Gateway(unittest.TestCase):
  def test_mismatched_totals(self):self.assertEqual(self.client.post('/api/plan/confirm',json={'reviewed':True,'attempts':[{'code':'1910011100','grade':'B'}],'reportedGpa':'4','reportedCredits':'3'}).status_code,400)
  def test_unknown_course(self):self.assertEqual(self.client.post('/api/plan/confirm',json={'reviewed':True,'attempts':[{'code':'123','grade':'B'}]}).status_code,400)
  def test_no_confirmation(self):self.assertEqual(self.client.post('/api/agent',json={'operation':'eligibility'}).status_code,400)
- def test_privacy(self):self.assertEqual(self.client.post('/api/agent',json={'message':'my email is user@example.com'}).status_code,400)
- def test_unknown_name(self):self.assertEqual(self.client.post('/api/agent',json={'message':'my name is Testperson'}).status_code,400)
+ def test_natural_language_messages(self):
+  examples=['i want 15 credits, thursday are off if possible',
+            "I'd like 15 credits, ideally with Thursdays off.",
+            'بدي 15 ساعة والخميس فاضي إذا بتقدر',
+            'Consider a new scheduling preference: avoid back-to-back lectures.',
+            'Example contact: user@example.com; reference 123456789; https://example.com',
+            'my name is Testperson']
+  with patch.object(s,'n8n',return_value={'ok':True,'kind':'interpretation'}) as f:
+   for message in examples:
+    with self.subTest(message=message):
+     r=self.client.post('/api/agent',json={'message':message})
+     self.assertEqual(r.status_code,200);self.assertEqual(f.call_args.args[1]['message'],message)
+ def test_invalid_message_shape(self):
+  with patch.object(s,'n8n') as f:
+   for message in ['', '   ', None, 123, {'text':'hello'}, 'a'*1001]:
+    with self.subTest(message=message):
+     self.assertEqual(self.client.post('/api/agent',json={'message':message}).status_code,400)
+   f.assert_not_called()
  def test_agent_route(self):
   self.confirm()
   with patch.object(s,'n8n',return_value={'ok':True,'kind':'eligibility'}) as f:

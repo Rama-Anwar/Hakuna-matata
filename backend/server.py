@@ -1,5 +1,5 @@
 """Local-only Masar gateway. No Firebase Admin key or Storage required."""
-import base64, hashlib, hmac, io, json, os, re, secrets, subprocess, time, unicodedata
+import base64, hashlib, hmac, io, json, os, secrets, subprocess, time
 from pathlib import Path
 import httpx
 import pymupdf as fitz
@@ -136,24 +136,10 @@ def n8n(endpoint,payload,timeout=75):
 def engine(payload):
     try:return json.loads(subprocess.run(['node',str(ROOT/'engine.cjs')],input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,timeout=12).stdout)
     except Exception:fail(502,'Local academic validation failed. Install Node.js 20+.')
-def sanitize(message,k):
-    # Allow only academic vocabulary and known catalog words; reject rather than leak unknown tokens.
-    if not isinstance(message,str) or not message.strip() or len(message)>1000:fail(400,'Enter a short academic question.')
-    if re.search(r'[@/\\]|https?|\b\d{5,}\b',message,re.I):
-        known={c['code'] for c in DATA[k]['courses']}
-        if '@' in message or '/' in message or '\\' in message or re.search('https?',message,re.I) or any(n not in known for n in re.findall(r'\b\d{5,}\b',message)):fail(400,'Remove links, emails, phone and student numbers before asking.')
-    # Unknown words could contain names or other identifiers; reject rather than forward.
-    def tokens(t): return set(re.findall(r"[\w]+",unicodedata.normalize('NFKC',t).lower(),re.UNICODE))
-    vocabulary=tokens("i me my we our you your can could should would what if how when where why is are was were do does did have has had a an the and or with without for in on at to from of by about not no yes please want need like help explain tell show find get take taking register registration registered course courses class classes lecture lectures lab labs tutorial timetable schedule schedules semester term summer fall spring credit credits hour hours study plan academic guide rule rules regulation regulations article articles gpa average grade grades major degree university graduate graduation prerequisite prerequisites corequisite corequisites required optional elective electives eligible eligibility blocked conditional offered seats seat availability available unavailable full maximum minimum max min load overload probation fail failed failing pass passed passing retake repeat repeated withdraw withdrawal incomplete conflict clash overlap compact balanced easy difficult hard difficulty morning afternoon evening early late start end free day days sunday monday tuesday wednesday thursday friday saturday sun mon tue wed thu fri sat avoid prefer preference preferences priority progress gaps gap between after before until only exactly around under above least most change replace postpone simulation projection calculate expected impact unlock independent computer programming math mathematics english arabic data science software engineering system systems network networks operating algorithms structure structures database databases theory project training عملي نظري مساق مساقات مادة مواد ساعة ساعات تسجيل أسجل سجل اسجل بدي بدّي اريد أريد ادرس أدرس فصل الفصل الصيفي صيفي محاضرة محاضرات بدون ما مش لا نعم اذا إذا شو كيف متى ليش هل ممكن بقدر اقدر أقدر لازم افضل أفضل الخميس الاحد الأحد الاثنين الإثنين الثلاثاء الاربعاء الأربعاء الجمعة السبت فاضي فارغ صباح صباحا مساء مساءً الساعة الساعه ثمانية ثمانيه تسعة تسعه من الى إلى قبل بعد بين وانا وأنا انا أنا لي عندي علي على عن في مع بدون كل هاي هذا هذه شوفي شوف تخصص جامعة طالب طلبة معدل المعدل تراكمي نجاح ناجح رسوب راسب اعادة إعادة انسحاب جدول الجدول شروط شرط متطلبات متطلب سابقة سابق متزامن متزامنة عدد حد أدنى اقصى أقصى مسموح مشروط مرشد ارشاد إرشاد طالب ساعات معتمدة معتمد انجح أنجح ارسب أرسب الدوام يوم أيام ايام لو كان بديش وقت وقتي بقدرش اذا بتقدر إذا ممكن")
-    vocabulary |= tokens(' '.join(c['name'] for c in DATA[k]['courses']))
-    guide=ROOT.parent/'assets'/'guide.json'
-    if guide.exists():vocabulary |= tokens(' '.join(a['title']+' '+a['quote'] for a in json.loads(guide.read_text(encoding='utf-8'))))
-    known_codes={c['code'] for c in DATA[k]['courses']}
-    for word in tokens(message):
-        if word in vocabulary or word in known_codes or word.isdigit() and len(word)<=2:continue
-        # Grade symbols and common Arabic conjunction prefixes.
-        if word.upper() in GRADES or (word.startswith(('و','ب','لل')) and word[1:] in vocabulary):continue
-        fail(400,'For privacy, use only academic terms and course names/codes. Remove personal details or rephrase the question.')
+def validate_message(message):
+    # Validate request shape and size only; accept natural-language text as entered.
+    if not isinstance(message,str) or not message.strip() or len(message)>1000:
+        fail(400,'Enter a question of up to 1000 characters.')
     return message
 @app.get('/api/config')
 def config():return {'firebaseProjectId':PROJECT,'firebaseApiKey':WEB_KEY,'n8nConfigured':bool(KEY)}
@@ -229,7 +215,7 @@ def agent(p:dict,user=Depends(auth)):
     op=p.get('operation','chat')
     if op not in ['chat','eligibility','generate_schedule','what_if','gpa_simulation']:fail(400,'Invalid operation.')
     if op!='chat' and not snap['confirmed']:fail(400,'Confirm your study plan first.')
-    payload={'anonymized':True,'operation':op,'language':'ar' if p.get('language')=='ar' else 'en','message':sanitize(p.get('message',''),k) if op=='chat' else 'Check course eligibility','snapshot':snap if snap['confirmed'] else None}
+    payload={'anonymized':True,'operation':op,'language':'ar' if p.get('language')=='ar' else 'en','message':validate_message(p.get('message','')) if op=='chat' else 'Check course eligibility','snapshot':snap if snap['confirmed'] else None}
     if op=='generate_schedule':
         pref=p.get('confirmedPreferences')
         if not isinstance(pref,dict):fail(400,'Confirm schedule preferences first.')
