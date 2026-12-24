@@ -2070,7 +2070,7 @@ class _WorkspaceState extends State<Workspace> {
           'Projected GPA',
           gpa['projectedGpa']?.toString() ?? '—',
           Icons.calculate_outlined,
-          'Hypothetical only',
+          gpa['estimatedBase'] == true ? 'Approximate · estimated credit base' : 'Hypothetical only',
         ),
       ]),
       space(),
@@ -2126,7 +2126,10 @@ class _WorkspaceState extends State<Workspace> {
       ),
       space(),
       errorResult(gpa),
-      if (gpa['ok'] == true) sources(gpa),
+      if (gpa['ok'] == true) ...[
+        if (gpa['note'] != null) Text('${gpa['note']}', style: const TextStyle(color: muted)),
+        sources(gpa),
+      ],
     ],
   );
   Widget advisorPage() => Column(
