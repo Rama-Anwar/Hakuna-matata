@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function datasetOk(dataset) { return dataset in ['primary', 'alternate']; }
+    function validState() {
+      return request.resource.data.keys().hasOnly(['payload','signature'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 750000
+        && request.resource.data.signature is string
+        && request.resource.data.signature.size() == 64;
+    }
+    match /masar_students/{uid}/records/{dataset} {
+      allow get: if owner(uid) && datasetOk(dataset);
+      allow create, update: if owner(uid) && datasetOk(dataset) && validState();
+      allow delete: if owner(uid) && datasetOk(dataset);
+      allow list: if false;
+    }
+  }
+}

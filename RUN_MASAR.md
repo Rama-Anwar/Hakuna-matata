@@ -1,0 +1,55 @@
+# Masar — connected hackathon edition
+Firebase project: `hakuna-matata-b7a27` (Spark). The Firebase web app and email/password sign-in are configured, and Cloud Firestore (default database, Dammam me-central2) is provisioned. Owner-scoped rules are published. No Firebase Storage, Cloud Functions, paid backups or service-account credential is needed.
+
+## Run from GitHub
+
+After cloning run `python backend/restore_web.py` once to unpack the checksum-verified compiled Flutter website, or just double-click `START_MASAR.bat` (it restores the bundle automatically). Generated `dist/` stays ignored by Git.
+
+## Run locally (Windows)
+Install Python 3.11/3.12, Node.js 20+ (for independent schedule validation) and Tesseract OCR with English and Arabic language packs. Tesseract is optional if entering attempts manually. Open PowerShell in this extracted directory.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe backend\setup.py
+.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open http://127.0.0.1:8000 in Chrome. The `dist` folder contains the already-compiled Flutter web application, so no Flutter install is required for the website. In Settings choose Create account, use a test email/password, and then select your actual dataset. The initial screen is clearly labeled synthetic demo; sign in to switch to real records. The local server must stay running. On macOS/Linux use `python3 -m venv .venv`, `.venv/bin/python` in place of the Windows Python path.
+
+## Connect the existing n8n internal webhooks
+The two workflow endpoints are:
+- POST https://n8n-team.nuqta-ai.tech/webhook/masar-agent
+- POST https://n8n-team.nuqta-ai.tech/webhook/masar-plan-draft
+
+They require Header Auth. In the n8n credential named **Masar Internal Webhook Auth**, verify Header Name is `X-Masar-Internal-Key`. Set Value privately to a new, strong URL-safe random string if you don't know the existing value; keep the credential attached to both Webhook nodes. If you change it, any other client using that same dedicated credential will need the new value. Do not change unrelated workflows or the OpenAI credential. Enter that exact same value at the local setup.py prompt. If you skipped the prompt, rerun setup.py. Never put this key into Flutter code or send it in chat. `backend/.env` must remain private, and keep its random MASAR_STATE_SECRET stable across runs to validate stored Firestore records.
+
+The prior n8n AI Agent and its subworkflow tools stay unchanged. The local gateway forwards sanitized academic data and independently validates the generated schedule with the same deterministic rule engine. The n8n OpenAI model may incur API usage charges separately from Firebase Spark. Do not enable billing in Firebase.
+
+## Demo sequence
+1. Sign up or sign in through Settings. New account initially has no academic plan.
+2. Review primary/alternate data in Settings. Upload a PDF/image; OCR extracts known course codes locally, sends only canonical academic rows to the AI plan-draft webhook, and requires manual review. Enter missing courses manually, all grades, official GPA and completed hours; click confirm.
+3. Check eligibility, interpret a natural-language schedule request, confirm the preferences and generate. A schedule only saves after independent rule validation, and alternate credit totals require explicit acceptance.
+4. Save and sign out/in to verify persistence. What-if and GPA projections call the agent too. Public registration guide questions use the agent.
+5. Advisor review is a private stored draft, not a live message or official approval. Admin CSV screen performs local shape validation only; publication is not enabled.
+6. Use Settings → Delete academic data to delete the selected dataset record.
+
+## Security and scope
+Firebase public web configuration in service.dart is not an administrator key. The gateway verifies signed ID tokens using Google certificates, and uses the same token for Firestore REST, so rules enforce owner UID. Only signed structured state lives in Firestore. The original upload is processed in memory; no object storage. Do not put private student data in natural-language questions; the gateway rejects words outside the supported academic vocabulary. Firestore records are HMAC integrity-checked; the local state secret must persist and must never be shared. Limit use to a local hackathon demonstration, not public hosting; mobile builds require a reachable secure gateway URL and appropriate device/network configuration.
+
+Catalog and section records are bundled read-only on the gateway rather than copied into Firestore to save reads. Primary catalog has 42 courses and 131 matched sections; alternate has 61 courses and 10 matched sections. Unmatched source codes are excluded rather than silently aliased. This means certain real study plans will need manual reconciliation. OCR can miss or misread codes and grades; verify everything with the official document. The app supports unambiguous graded attempts; repeat-course or administrative grades require official reconciliation. Do not claim official enrollment, guaranteed seats, advisor approval or full graduation auditing.
+
+## Development
+For Flutter source changes, run `flutter pub get`, then `flutter build web --release --output dist`. For native platforms, create the native platform scaffolds with Flutter if needed and pass `--dart-define=MASAR_API_URL=https://your-secure-gateway/api`; Flutter web uses same-origin /api. Keep the original Masar purple theme.
+Local tests: `python -m unittest discover -s backend/tests -v`. The local gateway tests use mocked auth/Firestore/n8n where indicated; they are not a live end-to-end authentication test. Firebase's Rules Playground separately confirmed anonymous denied, owner allowed and another UID denied. The restricted build environment could not reach Firebase's API or authenticate to the n8n production webhook, so complete live signup, Firestore persistence and AI smoke test on your computer after adding the shared webhook key.
+
+## Live validation (added after the initial integration)
+On 24 December 2026, real Firebase signup/sign-in, confirmed Firestore write and reload, owner isolation, anonymous denial, record deletion and QA-account cleanup were successful. The **Masar QA | Private webhook smoke test** workflow independently called both protected live n8n webhooks using their stored Header Auth credential. All seven returned the expected success kind (guide_answer, interpretation, eligibility, schedule_results, what_if, gpa_simulation, study_plan_draft). The QA workflow is manual-only and unpublished; the nine original workflows remain published.
+
+To finish the local credential handoff:
+- If you know the existing secret, run `python backend/setup.py` and enter it privately.
+- If you don't know it and no other client depends on the current Masar-only credential value, run `python backend/setup.py --generate-webhook-key`. This stores a new random secret in your local .env, displaying it only in your private terminal. Paste that exact string into the **Value** of n8n's Masar Internal Webhook Auth credential and save. Do not change the Name (`X-Masar-Internal-Key`) or the OpenAI credential. If other clients use the dedicated credential, update their local config as well or preserve its current value.
+- From the project root, run the full live test: `python -m backend.live_smoke`. On Windows with the project virtual environment, use `.\.venv\Scripts\python.exe -m backend.live_smoke`. The script creates temporary synthetic users, confirms an example plan, calls all seven operations, validates and saves a schedule, reloads state, and removes its own QA accounts/records. It prints pass/fail outcomes but not secrets. No original student documents are uploaded.
+- The script supports `--firebase-only` and `--mock-ai` for troubleshooting. Mock results are labeled. Complete the full live run after adding your local n8n secret.
+
+The local Flutter UI itself is not verified end-to-end in the cloud browser: browser/localhost environments are separate. The compiled build, static assets, authenticated API calls and Firestore operations were checked directly.

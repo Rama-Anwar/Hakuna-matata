@@ -1,17 +1,13 @@
-# registration_advisor
+# Masar — Smart Registration Advisor
 
-A new Flutter project.
+This is the complete Flutter and FastAPI hackathon implementation.
 
-## Getting Started
+## Quick start (Windows)
 
-This project is a starting point for a Flutter application.
+1. Clone this private repository.
+2. Install Python 3.11/3.12 and Node.js 20+.
+3. Double-click `START_MASAR.bat`. It restores the prebuilt Flutter website locally, installs dependencies and starts the backend. Enter your private n8n Header Auth key once when prompted.
+4. Open http://127.0.0.1:8000.
+5. Run `TEST_MASAR.bat` to test the live Firebase/n8n connection.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+See [RUN_MASAR.md](RUN_MASAR.md) for configuration and [TEST_RESULTS.md](TEST_RESULTS.md) for verified test results. Keep `backend/.env` private. The project retains the original Android/iOS/desktop platform scaffolding. Native app builds require additional device-network configuration.

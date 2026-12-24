@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..');let sandbox={window:{}};vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,'web/demo_engine.js'),'utf8'),sandbox);
+const run=(id,p)=>JSON.parse(sandbox.window.masarDemo(id,JSON.stringify(p)));
+const s=JSON.parse(fs.readFileSync(path.join(root,'assets/demo_snapshot.json'),'utf8'));
+const snapshotJson=JSON.stringify(s);
+const p={conditions:{targetCredits:12,excludedStartTimes:['08:00']},preferences:{freeDays:['Thu'],compact:true}};
+assert(run('03',{snapshotJson}).ok);
+const r=run('04',{snapshotJson,confirmedPreferencesJson:JSON.stringify(p),operation:'generate_schedule'});
+assert(r.ok&&r.exact);assert(r.schedules.every(s=>s.metrics.credits===12&&s.rules.every(x=>x.status!=='fail')));
+assert.equal(run('04',{snapshotJson,confirmedPreferencesJson:JSON.stringify({conditions:{targetCredits:24}}),operation:'generate_schedule'}).code,'CREDIT_LIMIT');
+assert(run('02',{message:'academic probation',articleIdsJson:'[]'}).ok);
+assert.equal(run('02',{message:'where is the bus stop?',articleIdsJson:'[]'}).code,'NOT_IN_GUIDE');
+console.log('5 demo checks passed');
