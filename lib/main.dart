@@ -168,6 +168,7 @@ class _WorkspaceState extends State<Workspace> {
       whatIf = {},
       gpa = {};
   List<J> guide = [], draft = [], saved = [], advisorRequests = [];
+  J advisorReview = {};
   bool isAdmin = false;
   String? catalogBase64, timetableBase64, catalogFile, timetableFile;
   int? catalogRows, timetableRows;
@@ -2160,6 +2161,16 @@ class _WorkspaceState extends State<Workspace> {
                 ),
               ],
             ),
+            if(advisorReview.isNotEmpty) ...[
+              space(12),
+              pill(t('Status: ${advisorReview['status'] ?? 'pending'}', 'الحالة: ${advisorReview['status'] ?? 'قيد المراجعة'}'), color: advisorReview['status']=='approved' ? green : amber),
+              if((advisorReview['advisorMessage'] ?? '').toString().trim().isNotEmpty) ...[
+                space(8),
+                Text(t('Advisor feedback', 'ملاحظات المرشد'),style:TextStyle(fontWeight:FontWeight.w700)),
+                space(4),
+                Text('${advisorReview['advisorMessage']}'),
+              ],
+            ],
             space(18),
             Text(
               saved.isEmpty
@@ -2241,6 +2252,31 @@ class _WorkspaceState extends State<Workspace> {
     advisorRequests=rows(result['requests']);
   }
 
+
+  Future<void> reviewAdvisorRequest(J item) async {
+    final controller=TextEditingController(text:(item['advisorMessage'] ?? '').toString());
+    final approve=await showDialog<bool>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(t('Approve schedule', 'الموافقة على الجدول')),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(t('Add optional edits or feedback for the student before approving.', 'أضف تعديلات أو ملاحظات اختيارية للطالب قبل الموافقة.')),
+        space(12),
+        TextField(controller:controller,maxLines:5,maxLength:5000,decoration:InputDecoration(labelText:t('Edits / feedback (optional)', 'التعديلات / الملاحظات (اختياري)'))),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(t('Cancel','إلغاء'))),
+        FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(t('Approve and send','موافقة وإرسال'))),
+      ],
+    ));
+    if(approve==true) {
+      await perform(()async{
+        await service.post('/admin/advisor-requests/review',{'id':item['id'],'advisorMessage':controller.text.trim()});
+        await loadAdvisorRequests();
+        toast(t('Approved. Feedback is now available to the student.','تمت الموافقة وأصبحت الملاحظات متاحة للطالب.'),success:true);
+      });
+    }
+    controller.dispose();
+  }
+
   Widget adminPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -2262,7 +2298,7 @@ class _WorkspaceState extends State<Workspace> {
               leading:CircleAvatar(backgroundColor:lavender,child:Icon(Icons.support_agent_outlined,color:purple)),
               title:Text(t('Student ${q['studentRef'] ?? '—'} · ${q['dataset'] ?? ''}', 'طالب ${q['studentRef'] ?? '—'} · ${q['dataset'] ?? ''}')),
               subtitle:Text('${q['submittedAt'] ?? ''} · ${q['status'] ?? 'pending'}'),
-              trailing:pill(t('Pending','قيد المراجعة'),color:amber),
+              trailing:Wrap(mainAxisSize:MainAxisSize.min,spacing:8,children:[pill('${q['status'] ?? 'pending'}',color:q['status']=='approved'?green:amber),OutlinedButton(onPressed:busy?null:()=>reviewAdvisorRequest(q),child:Text(t('Review / approve','مراجعة / موافقة')))]),
             ),
             if(obj(q['schedule']).isNotEmpty) ...[
               Text(t('Schedule: ${obj(q['schedule'])['hours'] ?? '—'} credits', 'الجدول: ${obj(q['schedule'])['hours'] ?? '—'} ساعة'),style:TextStyle(fontWeight:FontWeight.w600)),
@@ -2319,7 +2355,7 @@ class _WorkspaceState extends State<Workspace> {
     final record=await service.post('/profile',{});
     isAdmin=record['isAdmin']==true;
     snapshot=obj(record['snapshot']);confirmed=snapshot['confirmed']==true;
-    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;advisorRequests=isAdmin?rows((await service.post('/admin/advisor-requests',{}))['requests']):[];reportedGpa.clear();reportedCredits.clear();
+    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;advisorReview=isAdmin?{}:obj(await service.post('/advisor/status',{}));advisorRequests=isAdmin?rows((await service.post('/admin/advisor-requests',{}))['requests']):[];reportedGpa.clear();reportedCredits.clear();
   }
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
