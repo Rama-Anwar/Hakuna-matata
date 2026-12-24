@@ -28,15 +28,15 @@ service cloud.firestore {
       allow list, delete: if false;
     }
     match /masar_advisor_requests/{requestId} {
-      allow get, list: if admin();
+      allow get: if admin() || (request.auth != null && resource.data.ownerUid == request.auth.uid);
+      allow list: if admin();
       allow create: if request.auth != null
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['ownerUid','payload'])
         && request.resource.data.payload is string
         && request.resource.data.payload.size() <= 750000;
-      allow update: if request.auth != null
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == request.auth.uid
+      allow update: if (admin() || (request.auth != null && resource.data.ownerUid == request.auth.uid))
+        && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.keys().hasOnly(['ownerUid','payload'])
         && request.resource.data.payload is string
         && request.resource.data.payload.size() <= 750000;
