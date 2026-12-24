@@ -35,7 +35,10 @@ async def size_limit(request,call_next):
         try: 
             if int(request.headers.get('content-length','0'))>12_000_000: return JSONResponse({'message':'File too large'},413)
         except ValueError: return JSONResponse({'message':'Invalid request'},400)
-    return await call_next(request)
+    response = await call_next(request)
+    if response.headers.get('content-type', '').split(';')[0] == 'application/json':
+        response.headers['content-type'] = 'application/json; charset=utf-8'
+    return response
 def auth(request:Request):
     authorization=request.headers.get('authorization','')
     if not authorization.startswith('Bearer '): fail(401,'Sign in first.')
