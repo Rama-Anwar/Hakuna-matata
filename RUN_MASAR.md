@@ -73,3 +73,12 @@ To independently test the real upload endpoints on Windows with your own Firebas
 .venv\Scripts\python.exe backend\upload_smoke.py --catalog "C:\path\catalog (2).csv" --timetable "C:\path\timetable(1).csv" --plan "C:\path\plan-report (1).pdf" --dataset alternate --publish
 ```
 You will be prompted for the admin and student credentials privately. `--publish` deliberately publishes the selected catalog and timetable; omit it for validation-only plus PDF draft testing. No user passwords or original files are stored.
+
+### Firebase session verification error
+If a password is accepted by Firebase but login reports a verification error, check the exact new error message. Masar verifies the signed ID token using Google's official signing certificates and does not bypass validation. Windows uses its trusted certificate store for the HTTPS Firebase requests. A missing certificate-cache duration does not invalidate a login, and brief clock skew is tolerated (60 seconds). For diagnostics, run from a second PowerShell in the repository:
+
+```powershell
+.venv\Scripts\python.exe -m backend.check_firebase
+```
+
+This checks the public certificate endpoint, Firebase project ID and approximate clock difference from Google, without asking for credentials or printing tokens. If the clock is incorrect, use Windows Settings → Time & language → Date & time → Set time automatically → Sync now. If HTTPS is unavailable, check your internet, proxy and trusted certificates; do not disable certificate verification. The configured Firebase project must remain `hakuna-matata-b7a27`.

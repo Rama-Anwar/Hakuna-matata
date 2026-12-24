@@ -5,3 +5,4 @@ PyJWT[crypto]>=2.9,<3
 PyMuPDF>=1.24,<2
 Pillow>=10,<13
 python-dotenv>=1,<2
+truststore>=0.10,<1; platform_system == "Windows"

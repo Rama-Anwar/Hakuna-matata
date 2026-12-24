@@ -1,15 +1,14 @@
 """Local-only Masar gateway. No Firebase Admin key or Storage required."""
 import base64, hashlib, hmac, io, json, os, re, secrets, subprocess, time, unicodedata
 from pathlib import Path
-import httpx, jwt
+import httpx
 import pymupdf as fitz
 from PIL import Image
-from cryptography import x509
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from backend.web_entry import mount_website
-from backend import admin_data, plan_import
+from backend import admin_data, plan_import, firebase_auth
 from fastapi.middleware.cors import CORSMiddleware
 
 ROOT=Path(__file__).resolve().parent
@@ -26,7 +25,6 @@ POINTS={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,
 GRADES=set(POINTS)|{'W','I','P','IP','EX'}
 app=FastAPI(title='Masar local API',docs_url=None,redoc_url=None)
 app.add_middleware(CORSMiddleware,allow_origins=['http://localhost:8000','http://127.0.0.1:8000'],allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type'])
-certs={}; cert_exp=0
 def fail(code,msg): raise HTTPException(code,msg)
 @app.exception_handler(HTTPException)
 async def error(req,e): return JSONResponse({'message':e.detail},status_code=e.status_code)
@@ -38,20 +36,16 @@ async def size_limit(request,call_next):
         except ValueError: return JSONResponse({'message':'Invalid request'},400)
     return await call_next(request)
 def auth(request:Request):
-    global certs,cert_exp
-    token=request.headers.get('authorization','').removeprefix('Bearer ')
+    authorization=request.headers.get('authorization','')
+    if not authorization.startswith('Bearer '): fail(401,'Sign in first.')
+    token=authorization[7:]
     if not token: fail(401,'Sign in first.')
     try:
-        header=jwt.get_unverified_header(token)
-        if header.get('alg')!='RS256': raise ValueError()
-        if time.time()>cert_exp or header.get('kid') not in certs:
-            r=httpx.get('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',timeout=10);r.raise_for_status()
-            certs=r.json();cert_exp=time.time()+min(3600,int(re.search(r'max-age=(\d+)',r.headers.get('cache-control','max-age=300')).group(1)))
-        public=x509.load_pem_x509_certificate(certs[header['kid']].encode()).public_key()
-        claims=jwt.decode(token,public,algorithms=['RS256'],audience=PROJECT,issuer=f'https://securetoken.google.com/{PROJECT}',options={'require':['exp','iat','sub','auth_time']})
-        if not claims['sub'] or len(claims['sub'])>128 or '/' in claims['sub'] or claims['auth_time']>time.time()+60: raise ValueError()
-        return claims['sub'],token
-    except Exception: fail(401,'Firebase session could not be verified. Sign in again.')
+        return firebase_auth.verifier.verify(token, PROJECT),token
+    except firebase_auth.AuthError as exc:
+        # Log a safe diagnostic category only, never an ID token or password.
+        firebase_auth.logger.warning("Firebase verification failed: %s",exc.reason)
+        fail(exc.status,str(exc))
 def dataset(p,user):
     k=p.get('dataset','primary')
     if k not in BASE_DATA: fail(400,'Unknown dataset.')
@@ -99,8 +93,8 @@ def signature(p,s):
     if len(SECRET)<32: fail(503,'Set MASAR_STATE_SECRET in backend/.env first.')
     return hmac.new(SECRET.encode(),(p+'\n'+s).encode(),hashlib.sha256).hexdigest()
 def fs(user,method,p,**kwargs):
-    try: return httpx.request(method,DB+'/'+p,headers={'Authorization':'Bearer '+user[1]},timeout=15,**kwargs)
-    except (httpx.HTTPError,ImportError): fail(502,'Firestore is unreachable.')
+    try: return firebase_auth.google_request(method,DB+'/'+p,headers={'Authorization':'Bearer '+user[1]},timeout=20,**kwargs)
+    except (httpx.HTTPError,ImportError,OSError): fail(502,'Firestore is unreachable. Check the internet connection and HTTPS certificate settings.')
 def read(user,k):
     p=path(user,k);r=fs(user,'GET',p)
     if r.status_code==404:return {},None
