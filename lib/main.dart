@@ -259,10 +259,10 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
-  void toast(String s) {
+  void toast(String s, {bool success = false}) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(displayLabel(s)), backgroundColor: ink));
+    ).showSnackBar(SnackBar(content: Text(displayLabel(s)), backgroundColor: success ? green : ink));
   }
 
   Future<J> action(
@@ -2164,22 +2164,23 @@ class _WorkspaceState extends State<Workspace> {
             Text(
               saved.isEmpty
                   ? t('Save a suggested schedule first.', 'احفظ جدولاً مقترحاً أولاً.')
-                  : '${saved.length} saved schedule(s) available for review.',
+                  : t('${saved.length} saved schedule(s) available for review.', 'عدد الجداول المحفوظة المتاحة للمراجعة: ${saved.length}'),
             ),
             space(8),
             Text(
-              'Approval is required only for course loads above 18 credits; an actual authorized approval must be recorded on the server.',
+              t('Approval is required only for course loads above 18 credits; an actual authorized approval must be recorded on the server.', 'تلزم الموافقة للأحمال التي تتجاوز ١٨ ساعة، ويجب تسجيل موافقة معتمدة على الخادم.'),
             ),
             space(16),
             FilledButton(
               onPressed:
-                  saved.isEmpty
+                  saved.isEmpty || busy || advisorRequested
                       ? null
                       : () => perform(() async {
-                        if(!demo){final r=await service.post('/advisor/request',{});notice=r['message']?.toString();}else{notice='Demo review prepared. No advisor was contacted.';}
+                        if(!demo){final r=await service.post('/advisor/request',{});if(r['advisorRequested']!=true) throw Exception(t('Could not save review draft.', 'تعذر حفظ مسودة المراجعة.'));}
                         advisorRequested=true;
+                        toast(t('Review draft saved successfully. No advisor has been contacted.', 'تم حفظ مسودة المراجعة بنجاح. لم يتم التواصل مع أي مرشد.'), success:true);
                       }),
-              child: Text(t('Prepare review request', 'إعداد طلب المراجعة')),
+              child: Text(advisorRequested ? t('Review draft saved', 'تم حفظ مسودة المراجعة') : t('Prepare review request', 'إعداد طلب المراجعة')),
             ),
           ],
         ),
