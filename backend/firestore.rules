@@ -10,6 +10,23 @@ service cloud.firestore {
         && request.resource.data.signature is string
         && request.resource.data.signature.size() == 64;
     }
+    function admin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/masar_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/masar_admins/$(request.auth.uid)).data.active == true;
+    }
+    match /masar_admins/{uid} {
+      allow get: if owner(uid);
+      allow list, create, update, delete: if false;
+    }
+    match /masar_catalogs/{dataset} {
+      allow get: if request.auth != null && datasetOk(dataset);
+      allow create, update: if admin() && datasetOk(dataset)
+        && request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 750000;
+      allow list, delete: if false;
+    }
     match /masar_students/{uid}/records/{dataset} {
       allow get: if owner(uid) && datasetOk(dataset);
       allow create, update: if owner(uid) && datasetOk(dataset) && validState();

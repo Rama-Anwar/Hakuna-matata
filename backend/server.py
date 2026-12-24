@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from backend.web_entry import mount_website
+from backend import admin_data
 from fastapi.middleware.cors import CORSMiddleware
 
 ROOT=Path(__file__).resolve().parent
@@ -20,6 +21,7 @@ KEY=os.getenv('MASAR_N8N_KEY','')
 SECRET=os.getenv('MASAR_STATE_SECRET','')
 DB=f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
 DATA={k:json.loads((ROOT/'data'/f'{k}.json').read_text(encoding='utf-8')) for k in ['primary','alternate']}
+BASE_DATA=DATA.copy()
 POINTS={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0}
 GRADES=set(POINTS)|{'W','I','P','IP','EX'}
 app=FastAPI(title='Masar local API',docs_url=None,redoc_url=None)
@@ -50,10 +52,48 @@ def auth(request:Request):
         if not claims['sub'] or len(claims['sub'])>128 or '/' in claims['sub'] or claims['auth_time']>time.time()+60: raise ValueError()
         return claims['sub'],token
     except Exception: fail(401,'Firebase session could not be verified. Sign in again.')
-def dataset(p):
+def dataset(p,user):
     k=p.get('dataset','primary')
-    if k not in DATA: fail(400,'Unknown dataset.')
+    if k not in BASE_DATA: fail(400,'Unknown dataset.')
+    r=fs(user,'GET',f'masar_catalogs/{k}')
+    if r.status_code==200:
+        try:
+            value=json.loads(r.json()['fields']['payload']['stringValue'])
+            if not isinstance(value,dict) or not isinstance(value['courses'],list) or not isinstance(value['sections'],list) or not isinstance(value['term'],str): raise ValueError()
+            DATA[k]=value
+        except (KeyError,TypeError,ValueError): fail(503,'Published academic data is invalid. Ask an admin to re-upload.')
+    elif r.status_code in (403,404): DATA[k]=BASE_DATA[k]
+    else: fail(503,'Could not load the published academic dataset.')
     return k
+def is_admin(user):
+    r=fs(user,'GET',f'masar_admins/{user[0]}')
+    if r.status_code in (403,404): return False
+    if r.status_code != 200: fail(503,'Could not verify Firebase account role.')
+    return r.json().get('fields',{}).get('active',{}).get('booleanValue') is True
+def admin_required(user=Depends(auth)):
+    if not is_admin(user): fail(403,'Administrator account required.')
+    return user
+@app.post('/api/admin/validate')
+def admin_validate(p:dict,user=Depends(admin_required)):
+    try:
+        kind=p.get('kind')
+        if kind not in ('catalog','timetable'): fail(400,'Unknown CSV type.')
+        items=(admin_data.catalog if kind=='catalog' else admin_data.timetable)(p.get('csvBase64'))
+        return {'rows':len(items)}
+    except (ValueError,TypeError) as e: fail(400,str(e))
+@app.post('/api/admin/save')
+def admin_save(p:dict,user=Depends(admin_required)):
+    k=dataset(p,user)
+    if not p.get('catalogBase64') and not p.get('timetableBase64'): fail(400,'Upload at least one CSV first.')
+    try: value,skipped=admin_data.combine(DATA[k],p.get('catalogBase64'),p.get('timetableBase64'))
+    except (ValueError,TypeError) as e: fail(400,str(e))
+    raw=json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    if len(raw.encode('utf-8'))>700000: fail(413,'Normalized dataset exceeds the Firestore document limit.')
+    r=fs(user,'PATCH',f'masar_catalogs/{k}',json={'fields':{'payload':{'stringValue':raw}}})
+    if r.status_code not in (200,201): fail(403 if r.status_code==403 else 503,'Could not save dataset in Firestore. Check admin role and rules.')
+    DATA[k]=value
+    return {'courses':len(value['courses']),'sections':len(value['sections']),'skipped':skipped,'term':value['term']}
+
 def path(user,k): return f'masar_students/{user[0]}/records/{k}'
 def signature(p,s):
     if len(SECRET)<32: fail(503,'Set MASAR_STATE_SECRET in backend/.env first.')
@@ -125,10 +165,10 @@ def sanitize(message,k):
 def config():return {'firebaseProjectId':PROJECT,'firebaseApiKey':WEB_KEY,'n8nConfigured':bool(KEY)}
 @app.post('/api/profile')
 def profile(p:dict,user=Depends(auth)):
-    k=dataset(p);s,_=read(user,k);return {'snapshot':snapshot(k,s),'saved':s.get('saved',[]),'advisorRequested':s.get('advisorRequested',False)}
+    k=dataset(p,user);s,_=read(user,k);return {'snapshot':snapshot(k,s),'saved':s.get('saved',[]),'advisorRequested':s.get('advisorRequested',False),'isAdmin':is_admin(user)}
 @app.post('/api/plan/confirm')
 def confirm(p:dict,user=Depends(auth)):
-    k=dataset(p)
+    k=dataset(p,user)
     if p.get('reviewed') is not True: fail(400,'Explicitly confirm the reviewed plan.')
     s,v=read(user,k);new=compute(k,p.get('attempts'))
     # Printed totals required for reconciliation, no invented GPA.
@@ -138,7 +178,7 @@ def confirm(p:dict,user=Depends(auth)):
     write(user,k,new,v);return {'snapshot':snapshot(k,new),'saved':[]}
 @app.post('/api/plan/delete')
 def delete(p:dict,user=Depends(auth)):
-    k=dataset(p)
+    k=dataset(p,user)
     if p.get('confirmed') is not True:fail(400,'Confirm deletion.')
     r=fs(user,'DELETE',path(user,k))
     if r.status_code not in (200,204,404):fail(503,'Could not delete.')
@@ -179,7 +219,7 @@ def course_rows(raw,ext,k):
     return result[:300],names
 @app.post('/api/plan/extract')
 def extract(p:dict,user=Depends(auth)):
-    k=dataset(p)
+    k=dataset(p,user)
     if p.get('extension') not in ('pdf','png','jpg','jpeg','webp'):fail(400,'Unsupported file.')
     try:raw=base64.b64decode(p.get('fileBase64',''),validate=True)
     except Exception:fail(400,'Invalid file.')
@@ -202,7 +242,7 @@ def extract(p:dict,user=Depends(auth)):
     return {'rows':rows,'aiDraftVerified':verified,'message':f"AI cross-check complete: {len(rows)} detected rows, {unresolved} need grade review. Review every row and add any missing courses; OCR can miss entries." if verified else 'The AI draft could not be verified. All detected rows require manual grade review.'}
 @app.post('/api/agent')
 def agent(p:dict,user=Depends(auth)):
-    k=dataset(p);s,v=read(user,k);snap=snapshot(k,s)
+    k=dataset(p,user);s,v=read(user,k);snap=snapshot(k,s)
     op=p.get('operation','chat')
     if op not in ['chat','eligibility','generate_schedule','what_if','gpa_simulation']:fail(400,'Invalid operation.')
     if op!='chat' and not snap['confirmed']:fail(400,'Confirm your study plan first.')
@@ -243,14 +283,14 @@ def agent(p:dict,user=Depends(auth)):
     return result
 @app.post('/api/schedules/save')
 def save(p:dict,user=Depends(auth)):
-    k=dataset(p);s,v=read(user,k);run=s.get('run',{});i=p.get('index')
+    k=dataset(p,user);s,v=read(user,k);run=s.get('run',{});i=p.get('index')
     result=run.get('result',{});opts=result.get('schedules',[])
     if p.get('runId')!=run.get('id') or run.get('dataHash')!=hashlib.sha256(json.dumps(DATA[k],sort_keys=True).encode()).hexdigest() or type(i) is not int or not 0<=i<len(opts):fail(409,'Generate a fresh schedule.')
     if result.get('exact') is not True and p.get('acceptAlternative') is not True:fail(400,'Accept the alternative explicitly.')
     saved=s.get('saved',[]);saved.append(opts[i]);s['saved']=saved[-10:];write(user,k,s,v);return {'saved':s['saved']}
 @app.post('/api/advisor/request')
 def advisor(p:dict,user=Depends(auth)):
-    k=dataset(p);s,v=read(user,k)
+    k=dataset(p,user);s,v=read(user,k)
     if not s.get('saved'):fail(400,'Save a schedule first.')
     s['advisorRequested']=True;write(user,k,s,v);return {'advisorRequested':True,'message':'Review draft saved privately; no advisor contacted.'}
 mount_website(app, ROOT.parent / 'dist')

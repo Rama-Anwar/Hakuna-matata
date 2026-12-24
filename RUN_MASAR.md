@@ -53,3 +53,12 @@ To finish the local credential handoff:
 - The script supports `--firebase-only` and `--mock-ai` for troubleshooting. Mock results are labeled. Complete the full live run after adding your local n8n secret.
 
 The local Flutter UI itself is not verified end-to-end in the cloud browser: browser/localhost environments are separate. The compiled build, static assets, authenticated API calls and Firestore operations were checked directly.
+
+## Admin accounts and academic data (Firebase Spark)
+1. In Firebase Console → Authentication → Users, add the admin email and a strong password. Copy that user's Firebase **UID**. Never commit the password.
+2. In Firestore → Data, create a collection named `masar_admins`, with the **document ID equal to the UID**, and one field `active` of type **boolean**, value `true`. Set it to false to revoke access. The app cannot create or modify administrator records.
+3. Publish `backend/firestore.rules` if not already published. It keeps student academic records owner-only and restricts writes to shared academic datasets to active admin UIDs.
+4. Sign in with the admin account. The Admin dashboard opens instead of the student workspace. Select primary or alternate, upload the matching catalog and timetable CSVs, and click **Save changes**. The server validates and writes the normalized dataset to `masar_catalogs/{dataset}`; the original CSVs are not stored. When only one file is uploaded, the other half comes from the current dataset. Unmatched timetable rows are excluded and counted in the save summary. Students see the published dataset when their profile or academic operation reloads.
+5. An admin whose account was granted/revoked while signed in should sign out and sign back in to refresh the navigation; the server checks the role again on every admin request.
+
+The built-in catalog is still used when no published replacement exists. No Firebase Storage, paid plan, service-account key, or Cloud Function is needed.

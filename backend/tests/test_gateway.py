@@ -1,4 +1,5 @@
 import os, unittest, json
+import httpx
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 os.environ['MASAR_STATE_SECRET']='test-only-'+'a'*48
@@ -9,7 +10,7 @@ class Gateway(unittest.TestCase):
   self.state={}; self.version=None
   def read(user,k):return self.state.copy(),self.version
   def write(user,k,state,version):self.state=state.copy();self.version='1'
-  self.patches=[patch.object(s,'read',read),patch.object(s,'write',write)]
+  self.patches=[patch.object(s,'read',read),patch.object(s,'write',write),patch.object(s,'fs',return_value=httpx.Response(404)),patch.object(s,'SECRET','test-only-'+'a'*48)]
   for p in self.patches:p.start()
   s.app.dependency_overrides[s.auth]=lambda:('test-user','fake-test-token')
  def tearDown(self):

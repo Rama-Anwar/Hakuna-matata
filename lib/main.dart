@@ -135,8 +135,8 @@ const destinations = [
     Icons.support_agent_outlined,
   ),
   Destination(
-    'Data administration',
-    'إدارة البيانات',
+    'Admin',
+    'الإدارة',
     'Validate catalog and timetable files',
     Icons.storage_outlined,
   ),
@@ -168,6 +168,9 @@ class _WorkspaceState extends State<Workspace> {
       whatIf = {},
       gpa = {};
   List<J> guide = [], draft = [], saved = [];
+  bool isAdmin = false;
+  String? catalogBase64, timetableBase64, catalogFile, timetableFile;
+  int? catalogRows, timetableRows;
   bool loading = false,
       demo = false,
       arabic = false,
@@ -229,6 +232,7 @@ class _WorkspaceState extends State<Workspace> {
           )];
   String t(String en, String ar) => arabic ? ar : en;
   void navigate(int i) {
+    if ((i == 8 && !isAdmin) || (isAdmin && i != 8 && i != 9)) return;
     setState(() {
       index = i;
       notice = null;
@@ -392,7 +396,7 @@ class _WorkspaceState extends State<Workspace> {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 13),
             children: [
-              for (int i = 0; i < destinations.length; i++) ...[
+              for (int i = 0; i < destinations.length; i++) if (isAdmin ? i >= 8 : i != 8) ...[
                 if (i == 5 || i == 8)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 20, 0, 8),
@@ -483,7 +487,7 @@ class _WorkspaceState extends State<Workspace> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    smallLabel(demo ? 'Sample workspace' : 'Signed in'),
+                    smallLabel(isAdmin ? 'Administrator' : 'Signed in'),
                   ],
                 ),
               ),
@@ -762,7 +766,7 @@ class _WorkspaceState extends State<Workspace> {
                                           5 => whatIfPage(),
                                           6 => gpaPage(),
                                           7 => advisorPage(),
-                                          8 => adminPage(),
+                                          8 => isAdmin ? adminPage() : dashboard(),
                                           _ => settingsPage(),
                                         },
                                         space(28),
@@ -2168,158 +2172,105 @@ class _WorkspaceState extends State<Workspace> {
       ),
     ],
   );
-  List<List<String>> csv(String raw) {
-    final out = <List<String>>[];
-    var row = <String>[];
-    var field = StringBuffer();
-    bool quoted = false;
-    for (int i = 0; i < raw.length; i++) {
-      final c = raw[i];
-      if (c == '"') {
-        if (quoted && i + 1 < raw.length && raw[i + 1] == '"') {
-          field.write('"');
-          i++;
-        } else {
-          quoted = !quoted;
-        }
-      } else if (!quoted && c == ',') {
-        row.add(field.toString());
-        field = StringBuffer();
-      } else if (!quoted && c == '\n') {
-        row.add(field.toString().replaceFirst(RegExp(r'\r$'), ''));
-        out.add(row);
-        row = [];
-        field = StringBuffer();
-      } else {
-        field.write(c);
-      }
-    }
-    if (quoted) throw const FormatException('Unclosed CSV quotation');
-    if (field.isNotEmpty || row.isNotEmpty) {
-      row.add(field.toString());
-      out.add(row);
-    }
-    return out;
+  Future<void> chooseCsv(bool catalog) async {
+    if (!isAdmin || busy) return;
+    await perform(() async {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.any, withData: true, allowMultiple: false);
+      if (picked == null) return;
+      final file = picked.files.single;
+      if (!file.name.toLowerCase().endsWith('.csv')) throw Exception('Choose a .csv file.');
+      if (file.bytes == null || file.size == 0) throw Exception('Could not read the selected file. Please select it again.');
+      if (file.size > 1000000) throw Exception('CSV must be smaller than 1 MB.');
+      final encoded = base64Encode(file.bytes!);
+      final result = await service.post('/admin/validate', {'kind':catalog ? 'catalog' : 'timetable','csvBase64':encoded});
+      if (catalog) { catalogBase64=encoded; catalogFile=file.name; catalogRows=result['rows'] as int; }
+      else { timetableBase64=encoded; timetableFile=file.name; timetableRows=result['rows'] as int; }
+      adminStatus=null;
+    });
   }
 
-  Future<void> chooseCsv(bool catalog) async {
-    final f = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['csv'],
-      withData: true,
-    );
-    if (f == null) return;
-    try {
-      final data = csv(
-        utf8.decode(f.files.single.bytes!).replaceFirst('\uFEFF', ''),
-      );
-      if (data.isEmpty) throw const FormatException('Empty CSV');
-      final header = data.first.map((x) => x.trim().toLowerCase()).toSet();
-      final required =
-          catalog
-              ? {
-                'code',
-                'name',
-                'credits',
-                'prerequisites',
-                'corequisites',
-                'difficulty',
-              }
-              : {'term', 'code', 'section', 'days', 'start', 'end'};
-      if (!header.containsAll(required))
-        throw FormatException(
-          'Wrong file type. Missing: ${required.difference(header).join(', ')}',
-        );
-      if (data.skip(1).any((r) => r.length != data.first.length))
-        throw const FormatException('Inconsistent column count');
-      setState(() {
-        adminFile = f.files.single.name;
-        adminStatus =
-            'Header and row shape valid · ${data.length - 1} rows. Server validation required before publication.';
-      });
-    } catch (e) {
-      setState(() => adminStatus = 'Rejected: $e');
-    }
+  void clearAdminDraft() {
+    catalogBase64=null; timetableBase64=null;
+    catalogFile=null; timetableFile=null; catalogRows=null; timetableRows=null;
+    adminStatus=null;
+  }
+
+  Widget uploadCard(bool catalog) {
+    final file = catalog ? catalogFile : timetableFile;
+    final count = catalog ? catalogRows : timetableRows;
+    return card(Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(catalog ? Icons.table_chart_outlined : Icons.calendar_month_outlined,color:purple,size:34),
+        space(14),
+        heading(catalog ? 'Course catalog' : 'Term timetable'),
+        space(8),
+        Text(catalog ? 'Course codes, names, credits, prerequisites and difficulty.' : 'Sections, days, meeting times and term.'),
+        space(16),
+        if(file != null) ...[
+          Text(file, style: const TextStyle(fontWeight: FontWeight.w600)),
+          space(6),
+          pill('$count rows validated', color: green, icon: Icons.check_circle_outline),
+          space(12),
+        ],
+        OutlinedButton.icon(onPressed:busy?null:()=>chooseCsv(catalog),icon:const Icon(Icons.upload_file),label:Text(file == null ? 'Select CSV' : 'Replace CSV')),
+        if(file != null) TextButton(onPressed:busy?null:()=>setState((){
+          if(catalog){catalogBase64=null;catalogFile=null;catalogRows=null;}else{timetableBase64=null;timetableFile=null;timetableRows=null;}
+        }),child:const Text('Remove')),
+      ],
+    ));
   }
 
   Widget adminPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      heading(
-        'Data administration',
-        'Validate catalog and timetable uploads. Server-side admin roles are required for publication.',
-      ),
+      heading('Admin dashboard','Manage academic data used by students and the AI advisor.'),
       space(),
-      grid([
-        card(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.table_chart_outlined, color: purple, size: 34),
-              space(14),
-              heading('Course catalog'),
-              space(8),
-              const Text(
-                'Validate course codes, credits and prerequisite columns.',
-              ),
-              space(16),
-              OutlinedButton(
-                onPressed: () => chooseCsv(true),
-                child: const Text('Select catalog CSV'),
-              ),
-            ],
-          ),
+      card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        heading('Data administration','Upload your catalog and timetable, review validation, then publish.'),
+        space(16),
+        DropdownButtonFormField<String>(
+          value:service.dataset,
+          decoration:const InputDecoration(labelText:'Dataset to update'),
+          items:const [
+            DropdownMenuItem(value:'primary',child:Text('Primary catalog / timetable')),
+            DropdownMenuItem(value:'alternate',child:Text('Alternate catalog / timetable')),
+          ],
+          onChanged:busy?null:(v)=>perform(()async{final old=service.dataset;service.dataset=v!;try{await loadProfile();clearAdminDraft();}catch(e){service.dataset=old;rethrow;}}),
         ),
-        card(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: purple,
-                size: 34,
-              ),
-              space(14),
-              heading('Term timetable'),
-              space(8),
-              const Text('Validate section, day and time columns.'),
-              space(16),
-              OutlinedButton(
-                onPressed: () => chooseCsv(false),
-                child: const Text('Select timetable CSV'),
-              ),
-            ],
-          ),
-        ),
-      ], min: 300),
+        space(),
+        Text('Current dataset: ${courses.length} courses · ${rows(snapshot['sections']).length} sections'),
+      ])),
       space(),
-      if (adminStatus != null)
-        card(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                adminFile ?? 'CSV validation',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              space(8),
-              Text(
-                adminStatus!,
-                style: TextStyle(
-                  color: adminStatus!.startsWith('Rejected') ? red : green,
-                ),
-              ),
-            ],
-          ),
+      grid([uploadCard(true),uploadCard(false)],min:300),
+      space(),
+      card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        heading('Save changes','Validated data will be published to Firestore and used by the academic advisor. No original files are stored.'),
+        space(14),
+        FilledButton.icon(
+          onPressed:busy || (catalogBase64==null && timetableBase64==null) ? null : ()=>perform(()async{
+            final result=await service.post('/admin/save', {
+              if(catalogBase64!=null) 'catalogBase64':catalogBase64,
+              if(timetableBase64!=null) 'timetableBase64':timetableBase64,
+            });
+            await loadProfile();
+            clearAdminDraft();
+            adminStatus='Saved to Firestore: ${result['courses']} courses, ${result['sections']} matching sections. ${result['skipped']} unmatched sections excluded.';
+          }),
+          icon:const Icon(Icons.save_outlined),
+          label:const Text('Save changes'),
         ),
+        if(adminStatus!=null) ...[space(14),Text(adminStatus!,style:const TextStyle(color:green,fontWeight:FontWeight.w600))],
+      ])),
     ],
   );
   Future<void> connectAccount(bool create)=>perform(()async{
     await service.signIn(email.text.trim(),password.text,create:create);
-    try{await loadProfile();demo=false;account=email.text.trim();password.clear();index=0;creatingAccount=false;showPassword=false;search.clear();request.clear();guideSearch.clear();TextInput.finishAutofillContext();}catch(e){service.signOut();rethrow;}
+    try{await loadProfile();demo=false;account=email.text.trim();password.clear();index=isAdmin?8:0;creatingAccount=false;showPassword=false;search.clear();request.clear();guideSearch.clear();TextInput.finishAutofillContext();}catch(e){service.signOut();rethrow;}
   });
   Future<void> loadProfile()async{
     final record=await service.post('/profile',{});
+    isAdmin=record['isAdmin']==true;
     snapshot=obj(record['snapshot']);confirmed=snapshot['confirmed']==true;
     eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;reportedGpa.clear();reportedCredits.clear();
   }
@@ -2367,6 +2318,8 @@ class _WorkspaceState extends State<Workspace> {
                 onPressed: busy ? null : () => setState(() {
                   service.signOut();
                   account = null;
+                  isAdmin = false;
+                  clearAdminDraft();
                   notice = null;
                   index = 0;
                   creatingAccount = false;
