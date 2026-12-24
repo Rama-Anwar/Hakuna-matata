@@ -2173,14 +2173,14 @@ class _WorkspaceState extends State<Workspace> {
             space(16),
             FilledButton(
               onPressed:
-                  saved.isEmpty || busy || advisorRequested
+                  saved.isEmpty || busy
                       ? null
                       : () => perform(() async {
                         if(!demo){final r=await service.post('/advisor/request',{});if(r['advisorRequested']!=true) throw Exception(t('Could not save review draft.', 'تعذر حفظ مسودة المراجعة.'));}
                         advisorRequested=true;
                         toast(t('Review draft saved successfully. No advisor has been contacted.', 'تم حفظ مسودة المراجعة بنجاح. لم يتم التواصل مع أي مرشد.'), success:true);
                       }),
-              child: Text(advisorRequested ? t('Review draft saved', 'تم حفظ مسودة المراجعة') : t('Prepare review request', 'إعداد طلب المراجعة')),
+              child: Text(advisorRequested ? t('Update review draft', 'تحديث مسودة المراجعة') : t('Prepare review request', 'إعداد طلب المراجعة')),
             ),
           ],
         ),
