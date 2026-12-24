@@ -17,7 +17,8 @@ const purple = Color(0xFF5B34C4),
 void main() => runApp(const MasarApp());
 
 class MasarApp extends StatelessWidget {
-  const MasarApp({super.key});
+  const MasarApp({super.key, this.service});
+  final MasarService? service;
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -74,7 +75,7 @@ class MasarApp extends StatelessWidget {
         ),
       ),
     ),
-    home: const Workspace(),
+    home: Workspace(service: service),
   );
 }
 
@@ -148,13 +149,16 @@ const destinations = [
 ];
 
 class Workspace extends StatefulWidget {
-  const Workspace({super.key});
+  const Workspace({super.key, this.service});
+  final MasarService? service;
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
 
 class _WorkspaceState extends State<Workspace> {
-  final service = MasarService();
+  late final service = widget.service ?? MasarService();
+  final loginForm = GlobalKey<FormState>();
+  bool creatingAccount = false, showPassword = false;
   final scaffold = GlobalKey<ScaffoldState>();
   J snapshot = {},
       eligibility = {},
@@ -164,8 +168,8 @@ class _WorkspaceState extends State<Workspace> {
       whatIf = {},
       gpa = {};
   List<J> guide = [], draft = [], saved = [];
-  bool loading = true,
-      demo = true,
+  bool loading = false,
+      demo = false,
       arabic = false,
       busy = false,
       confirmed = false,
@@ -198,16 +202,11 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> load() async {
     try {
-      snapshot = obj(
-        jsonDecode(await rootBundle.loadString('assets/demo_snapshot.json')),
-      );
       guide = rows(
         jsonDecode(await rootBundle.loadString('assets/guide.json')),
       );
-      confirmed = snapshot['confirmed'] == true;
-      eligibility = service.local('03', {'snapshotJson': jsonEncode(snapshot)});
     } catch (e) {
-      notice = 'Could not load the demo dataset: $e';
+      notice = 'Could not load the registration guide: $e';
     }
     if (mounted) setState(() => loading = false);
   }
@@ -350,7 +349,7 @@ class _WorkspaceState extends State<Workspace> {
         child: const Icon(Icons.route_rounded, color: Colors.white, size: 26),
       ),
       const SizedBox(width: 10),
-      const Column(
+      const Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -371,7 +370,7 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
         ],
-      ),
+      ))),
     ],
   );
   Widget nav() => Container(
@@ -539,8 +538,111 @@ class _WorkspaceState extends State<Workspace> {
       ],
     ),
   );
+  Widget loginPage() => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: card(
+              Form(
+                key: loginForm,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      brand(),
+                      space(32),
+                      heading(
+                        creatingAccount ? 'Create your account' : 'Welcome to Masar',
+                        creatingAccount
+                            ? 'Start planning your academic journey.'
+                            : 'Sign in to access your academic workspace.',
+                      ),
+                      space(24),
+                      TextFormField(
+                        controller: email,
+                        enabled: !busy,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(
+                          labelText: 'Email address',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (v) => v == null || !v.trim().contains('@')
+                            ? 'Enter a valid email address.' : null,
+                      ),
+                      space(12),
+                      TextFormField(
+                        controller: password,
+                        enabled: !busy,
+                        obscureText: !showPassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: [creatingAccount ? AutofillHints.newPassword : AutofillHints.password],
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            tooltip: showPassword ? 'Hide password' : 'Show password',
+                            onPressed: () => setState(() => showPassword = !showPassword),
+                            icon: Icon(showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          ),
+                        ),
+                        validator: (v) => v == null || v.isEmpty
+                            ? 'Enter your password.'
+                            : creatingAccount && v.length < 6 ? 'Use at least 6 characters.' : null,
+                        onFieldSubmitted: (_) => submitLogin(),
+                      ),
+                      if (notice != null) ...[
+                        space(14),
+                        Text(notice!, style: const TextStyle(color: red)),
+                      ],
+                      space(22),
+                      FilledButton(
+                        onPressed: busy ? null : submitLogin,
+                        child: busy
+                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Text(creatingAccount ? 'Create account' : 'Sign in'),
+                      ),
+                      space(8),
+                      TextButton(
+                        onPressed: busy ? null : () => setState(() {
+                          creatingAccount = !creatingAccount;
+                          notice = null;
+                          password.clear();
+                        }),
+                        child: Text(creatingAccount ? 'Already have an account? Sign in' : 'New to Masar? Create account'),
+                      ),
+                      space(12),
+                      const Text(
+                        'Your academic information is private to your account.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              padding: const EdgeInsets.all(28),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  void submitLogin() {
+    if (!busy && loginForm.currentState?.validate() == true) {
+      connectAccount(creatingAccount);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    if (account == null || !service.connected) return loginPage();
+    return LayoutBuilder(
     builder: (context, c) {
       final wide = c.maxWidth >= 950;
       return Directionality(
@@ -686,6 +788,7 @@ class _WorkspaceState extends State<Workspace> {
       );
     },
   );
+  }
   Widget grid(List<Widget> tiles, {double min = 220}) => LayoutBuilder(
     builder: (context, c) {
       int count = (c.maxWidth / min).floor().clamp(1, tiles.length);
@@ -2213,7 +2316,7 @@ class _WorkspaceState extends State<Workspace> {
   );
   Future<void> connectAccount(bool create)=>perform(()async{
     await service.signIn(email.text.trim(),password.text,create:create);
-    try{await loadProfile();demo=false;account=email.text.trim();password.clear();}catch(e){service.signOut();rethrow;}
+    try{await loadProfile();demo=false;account=email.text.trim();password.clear();index=0;creatingAccount=false;showPassword=false;search.clear();request.clear();guideSearch.clear();TextInput.finishAutofillContext();}catch(e){service.signOut();rethrow;}
   });
   Future<void> loadProfile()async{
     final record=await service.post('/profile',{});
@@ -2261,19 +2364,35 @@ class _WorkspaceState extends State<Workspace> {
 
               space(),
               OutlinedButton(
-                onPressed:
-                    () => setState(() {
-                      service.signOut();
-                      editingPlan=false;courseChoice=null;expectedGrade=null;
-                      demo = true;
-                      account = null;
-                      snapshot = {};
-                      eligibility = {};
-                      schedule = {};
-                      draft = [];
-                      saved = [];
-                      load();
-                    }),
+                onPressed: busy ? null : () => setState(() {
+                  service.signOut();
+                  account = null;
+                  notice = null;
+                  index = 0;
+                  creatingAccount = false;
+                  showPassword = false;
+                  password.clear();
+                  snapshot = {};
+                  eligibility = {};
+                  schedule = {};
+                  guideResult = {};
+                  interpretation = {};
+                  whatIf = {};
+                  gpa = {};
+                  draft = [];
+                  saved = [];
+                  editingPlan = false;
+                  confirmed = false;
+                  planChecked = false;
+                  advisorRequested = false;
+                  courseChoice = null;
+                  expectedGrade = null;
+                  search.clear();
+                  request.clear();
+                  guideSearch.clear();
+                  reportedGpa.clear();
+                  reportedCredits.clear();
+                }),
                 child: const Text('Sign out'),
               ),
             ],

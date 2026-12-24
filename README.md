@@ -7,7 +7,7 @@ This is the complete Flutter and FastAPI hackathon implementation.
 1. Clone this private repository.
 2. Install Python 3.11/3.12 and Node.js 20+.
 3. Double-click `START_MASAR.bat`. It restores the prebuilt Flutter website locally, installs dependencies and starts the backend. Enter your private n8n Header Auth key once when prompted.
-4. Open http://127.0.0.1:8000.
+4. Open http://127.0.0.1:8000 and sign in or create an account.
 5. Run `TEST_MASAR.bat` to test the live Firebase/n8n connection.
 
 See [RUN_MASAR.md](RUN_MASAR.md) for configuration and [TEST_RESULTS.md](TEST_RESULTS.md) for verified test results. Keep `backend/.env` private. The project retains the original Android/iOS/desktop platform scaffolding. Native app builds require additional device-network configuration.

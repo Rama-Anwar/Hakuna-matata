@@ -103,5 +103,31 @@
       "bytes": 81693,
       "sha256": "df4c3e0abd650f3da83c17f792bad7b1ec115422e7f3175646c06dbd3e478ae1"
     }
-  ]
+  ],
+  "update": {
+    "bytes": 850585,
+    "sha256": "a9d018f5dfce4ebcb841763a5e5901e72d6b0d13ed17d4a1d3f349757021054e",
+    "parts": [
+      {
+        "name": "web-update.zip.part000",
+        "bytes": 256000,
+        "sha256": "7cf07c4eba47c4ccc2eab079781fb9b1f5a070cce3b1e1e681fe2a499116ab17"
+      },
+      {
+        "name": "web-update.zip.part001",
+        "bytes": 256000,
+        "sha256": "97bc242f9a5f6e9d6ff9f0c20676ee79a0f75330d94fb059e353634536d1a75d"
+      },
+      {
+        "name": "web-update.zip.part002",
+        "bytes": 256000,
+        "sha256": "035410d08f58a3296b3d17fe5d9ea3d9b817ae7e50cea506639c73e67875670f"
+      },
+      {
+        "name": "web-update.zip.part003",
+        "bytes": 82585,
+        "sha256": "2057e952ea6e658535e40a4ec217776c8c98371ff14eeded57965ba48c3b97b5"
+      }
+    ]
+  }
 }

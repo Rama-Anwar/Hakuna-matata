@@ -15,7 +15,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Open http://127.0.0.1:8000 in Chrome. The `dist` folder contains the already-compiled Flutter web application, so no Flutter install is required for the website. In Settings choose Create account, use a test email/password, and then select your actual dataset. The initial screen is clearly labeled synthetic demo; sign in to switch to real records. The local server must stay running. On macOS/Linux use `python3 -m venv .venv`, `.venv/bin/python` in place of the Windows Python path.
+Open http://127.0.0.1:8000 in Chrome. The `dist` folder contains the already-compiled Flutter web application, so no Flutter install is required for the website. The first screen is the login page. Choose Create account or sign in with your email/password, then use Settings to select your actual dataset. Signing out returns to the login page. The local server must stay running. On macOS/Linux use `python3 -m venv .venv`, `.venv/bin/python` in place of the Windows Python path.
 
 ## Connect the existing n8n internal webhooks
 The two workflow endpoints are:
@@ -27,7 +27,7 @@ They require Header Auth. In the n8n credential named **Masar Internal Webhook A
 The prior n8n AI Agent and its subworkflow tools stay unchanged. The local gateway forwards sanitized academic data and independently validates the generated schedule with the same deterministic rule engine. The n8n OpenAI model may incur API usage charges separately from Firebase Spark. Do not enable billing in Firebase.
 
 ## Demo sequence
-1. Sign up or sign in through Settings. New account initially has no academic plan.
+1. Sign up or sign in from the initial login page. New account initially has no academic plan.
 2. Review primary/alternate data in Settings. Upload a PDF/image; OCR extracts known course codes locally, sends only canonical academic rows to the AI plan-draft webhook, and requires manual review. Enter missing courses manually, all grades, official GPA and completed hours; click confirm.
 3. Check eligibility, interpret a natural-language schedule request, confirm the preferences and generate. A schedule only saves after independent rule validation, and alternate credit totals require explicit acceptance.
 4. Save and sign out/in to verify persistence. What-if and GPA projections call the agent too. Public registration guide questions use the agent.
