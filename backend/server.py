@@ -1,5 +1,5 @@
 """Local-only Masar gateway. No Firebase Admin key or Storage required."""
-import base64, hashlib, hmac, io, json, os, secrets, subprocess, time
+import base64, datetime, hashlib, hmac, io, json, os, secrets, subprocess, time
 from pathlib import Path
 import httpx
 import pymupdf as fitz
@@ -277,6 +277,29 @@ def save(p:dict,user=Depends(auth)):
 @app.post('/api/advisor/request')
 def advisor(p:dict,user=Depends(auth)):
     k=dataset(p,user);s,v=read(user,k)
-    if not s.get('saved'):fail(400,'Save a schedule first.')
-    s['advisorRequested']=True;write(user,k,s,v);return {'advisorRequested':True,'message':'Review draft saved privately; no advisor contacted.'}
+    saved=s.get('saved',[])
+    if not saved:fail(400,'Save a schedule first.')
+    request_id=f"{user[0]}_{k}"
+    submitted=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    request_data={'studentRef':user[0][-6:],'dataset':k,'schedule':saved[-1],'status':'pending','submittedAt':submitted}
+    r=fs(user,'PATCH',f'masar_advisor_requests/{request_id}',json={'fields':{'ownerUid':{'stringValue':user[0]},'payload':{'stringValue':json.dumps(request_data,ensure_ascii=False,separators=(',',':'))}}})
+    if r.status_code not in (200,201):fail(503,'Could not submit the advisor review request.')
+    s['advisorRequested']=True;write(user,k,s,v)
+    return {'advisorRequested':True,'message':'Advisor review request submitted.'}
+
+@app.post('/api/admin/advisor-requests')
+def admin_advisor_requests(p:dict,user=Depends(admin_required)):
+    r=fs(user,'GET','masar_advisor_requests',params={'pageSize':100})
+    if r.status_code==404:return {'requests':[]}
+    if r.status_code!=200:fail(503,'Could not load advisor review requests.')
+    requests=[]
+    for doc in r.json().get('documents',[]):
+        try:
+            item=json.loads(doc['fields']['payload']['stringValue'])
+            item['id']=doc['name'].rsplit('/',1)[-1]
+            requests.append(item)
+        except (KeyError,TypeError,ValueError):
+            continue
+    requests.sort(key=lambda x:x.get('submittedAt',''),reverse=True)
+    return {'requests':requests}
 mount_website(app, ROOT.parent / 'dist')
