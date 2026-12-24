@@ -6,7 +6,14 @@ if not exist .venv\Scripts\python.exe (
 )
 .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 if errorlevel 1 goto error
-.venv\Scripts\python.exe backend\restore_web.py
+where flutter >nul 2>nul
+if errorlevel 1 (
+  echo Flutter SDK is required to build the latest interface. Install Flutter and add it to PATH.
+  goto error
+)
+call flutter pub get
+if errorlevel 1 goto error
+call flutter build web --release --output dist
 if errorlevel 1 goto error
 .venv\Scripts\python.exe backend\setup.py
 if errorlevel 1 goto error
