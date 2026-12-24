@@ -232,6 +232,7 @@ class _WorkspaceState extends State<Workspace> {
             rows(schedule['schedules']).length - 1,
           )];
   String t(String en, String ar) => arabic ? ar : en;
+  String displayLabel(String value) => arabic ? (const <String,String>{'GPA':'المعدل التراكمي','All':'الكل','Available':'متاحة','Blocked':'غير متاحة','Sun':'الأحد','Mon':'الاثنين','Tue':'الثلاثاء','Wed':'الأربعاء','Thu':'الخميس','Fri':'الجمعة','Sat':'السبت','fail':'رسوب','pass':'نجاح','postpone':'تأجيل'}[value] ?? value) : value;
   void navigate(int i) {
     if ((i == 8 && !isAdmin) || (isAdmin && i != 8 && i != 9)) return;
     setState(() {
@@ -261,7 +262,7 @@ class _WorkspaceState extends State<Workspace> {
   void toast(String s) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(s), backgroundColor: ink));
+    ).showSnackBar(SnackBar(content: Text(displayLabel(s)), backgroundColor: ink));
   }
 
   Future<J> action(
@@ -285,7 +286,7 @@ class _WorkspaceState extends State<Workspace> {
     style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
   );
   Widget pill(String text, {Color color = purple, IconData? icon}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .10),
       borderRadius: BorderRadius.circular(20),
@@ -295,7 +296,7 @@ class _WorkspaceState extends State<Workspace> {
       children: [
         if (icon != null) ...[
           Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
+          SizedBox(width: 5),
         ],
         Text(
           text,
@@ -326,17 +327,17 @@ class _WorkspaceState extends State<Workspace> {
     children: [
       Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 25,
           fontWeight: FontWeight.w700,
           letterSpacing: -.6,
         ),
       ),
       if (detail != null) ...[
-        const SizedBox(height: 5),
+        SizedBox(height: 5),
         Text(
           detail,
-          style: const TextStyle(color: muted, fontSize: 14, height: 1.5),
+          style: TextStyle(color: muted, fontSize: 14, height: 1.5),
         ),
       ],
     ],
@@ -351,10 +352,10 @@ class _WorkspaceState extends State<Workspace> {
           color: purple,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(Icons.route_rounded, color: Colors.white, size: 26),
+        child: Icon(Icons.route_rounded, color: Colors.white, size: 26),
       ),
-      const SizedBox(width: 10),
-      const Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Column(
+      SizedBox(width: 10),
+      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -385,30 +386,30 @@ class _WorkspaceState extends State<Workspace> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 27, 12, 30),
+          padding: EdgeInsets.fromLTRB(22, 27, 12, 30),
           child: brand(),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25),
-          child: smallLabel(t('WORKSPACE', 'مساحة العمل')),
+          padding: EdgeInsets.symmetric(horizontal: 25),
+          child: smallLabel(t(t('WORKSPACE', 'مساحة العمل'), 'مساحة العمل')),
         ),
         space(10),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
+            padding: EdgeInsets.symmetric(horizontal: 13),
             children: [
               for (int i = 0; i < destinations.length; i++) if (isAdmin ? i >= 8 : i != 8) ...[
                 if (i == 5 || i == 8)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 20, 0, 8),
+                    padding: EdgeInsets.fromLTRB(12, 20, 0, 8),
                     child: smallLabel(
                       i == 5
-                          ? t('PLANNING TOOLS', 'أدوات التخطيط')
-                          : t('MANAGE', 'إدارة'),
+                          ? t(t('PLANNING TOOLS', 'أدوات التخطيط'), 'أدوات التخطيط')
+                          : t(t('MANAGE', 'الإدارة'), 'إدارة'),
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: EdgeInsets.only(bottom: 4),
                   child: Material(
                     color: index == i ? lavender : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
@@ -416,7 +417,7 @@ class _WorkspaceState extends State<Workspace> {
                       borderRadius: BorderRadius.circular(9),
                       onTap: () => navigate(i),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
+                        padding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 12,
                         ),
@@ -427,7 +428,7 @@ class _WorkspaceState extends State<Workspace> {
                               size: 21,
                               color: index == i ? purple : muted,
                             ),
-                            const SizedBox(width: 11),
+                            SizedBox(width: 11),
                             Expanded(
                               child: Text(
                                 arabic
@@ -462,39 +463,39 @@ class _WorkspaceState extends State<Workspace> {
             ],
           ),
         ),
-        const Divider(height: 1, color: line),
+        Divider(height: 1, color: line),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Row(
             children: [
               CircleAvatar(
                 backgroundColor: lavender,
                 child: Text(
                   demo ? 'D' : (account ?? 'S')[0].toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: purple,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      demo ? 'Demo student' : account ?? 'Student',
+                      demo ? t('Demo student', 'طالب تجريبي') : account ?? t('Student', 'طالب'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    smallLabel(isAdmin ? 'Administrator' : 'Signed in'),
+                    smallLabel(isAdmin ? t('Administrator', 'مسؤول') : t('Signed in', 'تم تسجيل الدخول')),
                   ],
                 ),
               ),
               IconButton(
                 onPressed: () => navigate(9),
-                icon: const Icon(Icons.more_vert, size: 20),
+                icon: Icon(Icons.more_vert, size: 20),
               ),
             ],
           ),
@@ -504,7 +505,7 @@ class _WorkspaceState extends State<Workspace> {
   );
   Widget topbar(bool wide) => Container(
     height: 72,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: Colors.white,
       border: Border(bottom: BorderSide(color: line)),
     ),
@@ -514,27 +515,27 @@ class _WorkspaceState extends State<Workspace> {
         if (!wide)
           IconButton(
             onPressed: () => scaffold.currentState?.openDrawer(),
-            icon: const Icon(Icons.menu),
+            icon: Icon(Icons.menu),
           ),
         Expanded(
           child: Text(
             arabic ? destinations[index].ar : destinations[index].title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
         ),
         if (wide) pill('Term 2026-2', icon: Icons.calendar_today_outlined),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         TextButton(
           onPressed: () => setState(() => arabic = !arabic),
           child: Text(
             arabic ? 'EN' : 'العربية',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
         IconButton(
-          tooltip: 'Account settings',
+          tooltip: t('Account settings', 'إعدادات الحساب'),
           onPressed: () => navigate(9),
-          icon: const Icon(
+          icon: Icon(
             Icons.account_circle_outlined,
             color: purple,
             size: 25,
@@ -547,9 +548,9 @@ class _WorkspaceState extends State<Workspace> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: BoxConstraints(maxWidth: 440),
             child: card(
               Form(
                 key: loginForm,
@@ -560,10 +561,10 @@ class _WorkspaceState extends State<Workspace> {
                       brand(),
                       space(32),
                       heading(
-                        creatingAccount ? 'Create your account' : 'Welcome to Masar',
+                        creatingAccount ? t('Create your account', 'أنشئ حسابك') : t('Welcome to Masar', 'أهلاً بك في مسار'),
                         creatingAccount
-                            ? 'Start planning your academic journey.'
-                            : 'Sign in to access your academic workspace.',
+                            ? t('Start planning your academic journey.', 'ابدأ التخطيط لمسيرتك الأكاديمية.')
+                            : t('Sign in to access your academic workspace.', 'سجّل الدخول للوصول إلى مساحتك الأكاديمية.'),
                       ),
                       space(24),
                       TextFormField(
@@ -571,13 +572,13 @@ class _WorkspaceState extends State<Workspace> {
                         enabled: !busy,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(
-                          labelText: 'Email address',
+                        autofillHints: [AutofillHints.email],
+                        decoration: InputDecoration(
+                          labelText: t('Email address', 'البريد الإلكتروني'),
                           prefixIcon: Icon(Icons.email_outlined),
                         ),
                         validator: (v) => v == null || !v.trim().contains('@')
-                            ? 'Enter a valid email address.' : null,
+                            ? t('Enter a valid email address.', 'أدخل بريداً إلكترونياً صالحاً.') : null,
                       ),
                       space(12),
                       TextFormField(
@@ -587,29 +588,29 @@ class _WorkspaceState extends State<Workspace> {
                         textInputAction: TextInputAction.done,
                         autofillHints: [creatingAccount ? AutofillHints.newPassword : AutofillHints.password],
                         decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
+                          labelText: t('Password', 'كلمة المرور'),
+                          prefixIcon: Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            tooltip: showPassword ? 'Hide password' : 'Show password',
+                            tooltip: showPassword ? t('Hide password', 'إخفاء كلمة المرور') : t('Show password', 'إظهار كلمة المرور'),
                             onPressed: () => setState(() => showPassword = !showPassword),
                             icon: Icon(showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                           ),
                         ),
                         validator: (v) => v == null || v.isEmpty
-                            ? 'Enter your password.'
-                            : creatingAccount && v.length < 6 ? 'Use at least 6 characters.' : null,
+                            ? t('Enter your password.', 'أدخل كلمة المرور.')
+                            : creatingAccount && v.length < 6 ? t('Use at least 6 characters.', 'استخدم ستة أحرف على الأقل.') : null,
                         onFieldSubmitted: (_) => submitLogin(),
                       ),
                       if (notice != null) ...[
                         space(14),
-                        Text(notice!, style: const TextStyle(color: red)),
+                        Text(notice!, style: TextStyle(color: red)),
                       ],
                       space(22),
                       FilledButton(
                         onPressed: busy ? null : submitLogin,
                         child: busy
-                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(creatingAccount ? 'Create account' : 'Sign in'),
+                            ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Text(creatingAccount ? t('Create account', 'إنشاء حساب') : t('Sign in', 'تسجيل الدخول')),
                       ),
                       space(8),
                       TextButton(
@@ -618,11 +619,11 @@ class _WorkspaceState extends State<Workspace> {
                           notice = null;
                           password.clear();
                         }),
-                        child: Text(creatingAccount ? 'Already have an account? Sign in' : 'New to Masar? Create account'),
+                        child: Text(creatingAccount ? t('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول') : t('New to Masar? Create account', 'جديد في مسار؟ أنشئ حساباً')),
                       ),
                       space(12),
-                      const Text(
-                        'Your academic information is private to your account.',
+                      Text(
+                        t('Your academic information is private to your account.', 'معلوماتك الأكاديمية خاصة بحسابك.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 12),
                       ),
@@ -630,7 +631,7 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                 ),
               ),
-              padding: const EdgeInsets.all(28),
+              padding: EdgeInsets.all(28),
             ),
           ),
         ),
@@ -659,7 +660,7 @@ class _WorkspaceState extends State<Workspace> {
             children: [
               if (wide) ...[
                 nav(),
-                const VerticalDivider(width: 1, color: line),
+                VerticalDivider(width: 1, color: line),
               ],
               Expanded(
                 child: Column(
@@ -668,13 +669,13 @@ class _WorkspaceState extends State<Workspace> {
                     Expanded(
                       child:
                           loading
-                              ? const Center(child: CircularProgressIndicator())
+                              ? Center(child: CircularProgressIndicator())
                               : SingleChildScrollView(
                                 key: ValueKey(index),
                                 padding: EdgeInsets.all(wide ? 30 : 16),
                                 child: Center(
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
+                                    constraints: BoxConstraints(
                                       maxWidth: 1220,
                                     ),
                                     child: Column(
@@ -683,7 +684,7 @@ class _WorkspaceState extends State<Workspace> {
                                       children: [
                                         if (demo)
                                           Container(
-                                            padding: const EdgeInsets.symmetric(
+                                            padding: EdgeInsets.symmetric(
                                               horizontal: 14,
                                               vertical: 9,
                                             ),
@@ -694,19 +695,19 @@ class _WorkspaceState extends State<Workspace> {
                                             ),
                                             child: Row(
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.science_outlined,
                                                   color: purple,
                                                   size: 18,
                                                 ),
-                                                const SizedBox(width: 8),
+                                                SizedBox(width: 8),
                                                 Expanded(
                                                   child: Text(
                                                     t(
-                                                      'Demo workspace · synthetic academic record · no data sent to AI',
+                                                      t('Demo workspace · synthetic academic record · no data sent to AI', 'مساحة تجريبية · سجل أكاديمي افتراضي · لا ترسل بيانات للذكاء الاصطناعي'),
                                                       'مساحة تجريبية · بيانات اصطناعية · لا تُرسل البيانات للذكاء الاصطناعي',
                                                     ),
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       color: purple,
                                                       fontSize: 13,
                                                     ),
@@ -716,8 +717,8 @@ class _WorkspaceState extends State<Workspace> {
                                                   TextButton(
                                                     onPressed:
                                                         () => navigate(9),
-                                                    child: const Text(
-                                                      'Connect account',
+                                                    child: Text(
+                                                      t('Connect account', 'ربط الحساب'),
                                                     ),
                                                   ),
                                               ],
@@ -728,15 +729,15 @@ class _WorkspaceState extends State<Workspace> {
                                           card(
                                             Row(
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.info_outline,
                                                   color: red,
                                                 ),
-                                                const SizedBox(width: 10),
+                                                SizedBox(width: 10),
                                                 Expanded(
                                                   child: Text(
                                                     notice!,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       color: red,
                                                     ),
                                                   ),
@@ -746,16 +747,16 @@ class _WorkspaceState extends State<Workspace> {
                                                       () => setState(
                                                         () => notice = null,
                                                       ),
-                                                  icon: const Icon(Icons.close),
+                                                  icon: Icon(Icons.close),
                                                 ),
                                               ],
                                             ),
-                                            color: const Color(0xFFFFF4F3),
+                                            color: Color(0xFFFFF4F3),
                                           ),
                                           space(),
                                         ],
                                         if (busy)
-                                          const LinearProgressIndicator(
+                                          LinearProgressIndicator(
                                             color: purple,
                                           ),
                                         switch (index) {
@@ -771,8 +772,8 @@ class _WorkspaceState extends State<Workspace> {
                                           _ => settingsPage(),
                                         },
                                         space(28),
-                                        const Text(
-                                          'Masar · Advisory only. Never registers courses on your behalf.',
+                                        Text(
+                                          t('Masar · Advisory only. Never registers courses on your behalf.', 'مسار · للإرشاد فقط، لا يسجل المواد نيابة عنك.'),
                                           style: TextStyle(
                                             color: muted,
                                             fontSize: 12,
@@ -814,7 +815,7 @@ class _WorkspaceState extends State<Workspace> {
               children: [
                 Expanded(child: smallLabel(label)),
                 Container(
-                  padding: const EdgeInsets.all(9),
+                  padding: EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: lavender,
                     borderRadius: BorderRadius.circular(9),
@@ -826,14 +827,14 @@ class _WorkspaceState extends State<Workspace> {
             space(7),
             Text(
               number,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.8,
               ),
             ),
             space(5),
-            Text(detail, style: const TextStyle(fontSize: 12, color: muted)),
+            Text(detail, style: TextStyle(fontSize: 12, color: muted)),
           ],
         ),
       );
@@ -856,17 +857,17 @@ class _WorkspaceState extends State<Workspace> {
           space(16),
           Text(
             title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           space(5),
           Text(
             desc,
-            style: const TextStyle(fontSize: 13, color: muted, height: 1.5),
+            style: TextStyle(fontSize: 13, color: muted, height: 1.5),
           ),
           space(13),
           Text(
-            t('Open workspace', 'فتح الصفحة'),
-            style: const TextStyle(
+            t(t('Open workspace', 'فتح مساحة العمل'), 'فتح الصفحة'),
+            style: TextStyle(
               color: purple,
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -895,9 +896,9 @@ class _WorkspaceState extends State<Workspace> {
         space(),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(26),
+          padding: EdgeInsets.all(26),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [purple, Color(0xFF7A55D5)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -912,8 +913,8 @@ class _WorkspaceState extends State<Workspace> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'YOUR NEXT SEMESTER',
+                          Text(
+                            t('YOUR NEXT SEMESTER', 'فصلك الدراسي القادم'),
                             style: TextStyle(
                               color: Color(0xFFE7DFFF),
                               fontSize: 12,
@@ -927,7 +928,7 @@ class _WorkspaceState extends State<Workspace> {
                               'A smarter path to your degree.',
                               'مسار أذكى نحو التخرج.',
                             ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
                               fontSize: 32,
                               fontWeight: FontWeight.w800,
@@ -941,7 +942,7 @@ class _WorkspaceState extends State<Workspace> {
                               'Explore eligible courses, build a conflict-free schedule and understand every recommendation.',
                               'استكشف المواد المتاحة وأنشئ جدولاً دون تعارض.',
                             ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Color(0xFFECE7FF),
                               fontSize: 15,
                               height: 1.5,
@@ -954,13 +955,13 @@ class _WorkspaceState extends State<Workspace> {
                               foregroundColor: purple,
                             ),
                             onPressed: () => navigate(3),
-                            child: const Text('Build my schedule'),
+                            child: Text(t('Build my schedule', 'إنشاء جدولي')),
                           ),
                         ],
                       ),
                     ),
                     if (c.maxWidth > 600) ...[
-                      const SizedBox(width: 40),
+                      SizedBox(width: 40),
                       Container(
                         width: 160,
                         height: 160,
@@ -968,7 +969,7 @@ class _WorkspaceState extends State<Workspace> {
                           color: Colors.white.withValues(alpha: .10),
                           borderRadius: BorderRadius.circular(28),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.calendar_month_rounded,
                           size: 95,
                           color: Color(0xFFE5DBFF),
@@ -982,28 +983,28 @@ class _WorkspaceState extends State<Workspace> {
         space(),
         grid([
           stat(
-            'Cumulative GPA',
+            t('Cumulative GPA', 'المعدل التراكمي'),
             snapshot['gpa']?.toStringAsFixed(2) ?? '—',
             Icons.trending_up,
-            'Verified sample record',
+            t('Verified sample record', 'سجل نموذجي مؤكد'),
           ),
           stat(
-            'Completed credits',
+            t('Completed credits', 'الساعات المقطوعة'),
             '${snapshot['completedCredits'] ?? '—'}',
             Icons.school_outlined,
-            'Credits completed',
+            t('Credits completed', 'الساعات المنجزة'),
           ),
           stat(
-            'Eligible courses',
+            t('Eligible courses', 'المواد المتاحة'),
             '$n',
             Icons.check_circle_outline,
-            'Including corequisite options',
+            t('Including corequisite options', 'بما فيها المتطلبات المتزامنة'),
           ),
           stat(
-            'Saved schedules',
+            t('Saved schedules', 'الجداول المحفوظة'),
             '${saved.length}',
             Icons.event_available_outlined,
-            'This session',
+            t('This session', 'هذه الجلسة'),
           ),
         ]),
         space(26),
@@ -1011,20 +1012,20 @@ class _WorkspaceState extends State<Workspace> {
         space(12),
         grid([
           quick(
-            'Study plan',
-            'Review courses and grades before planning.',
+            t('Study plan', 'الخطة الدراسية'),
+            t('Review courses and grades before planning.', 'راجع المواد والعلامات قبل التخطيط.'),
             Icons.document_scanner_outlined,
             1,
           ),
           quick(
-            'What can I take?',
-            'Check eligibility and prerequisite rules.',
+            t('What can I take?', 'ماذا يمكنني تسجيله؟'),
+            t('Check eligibility and prerequisite rules.', 'تحقق من الأهلية والمتطلبات السابقة.'),
             Icons.fact_check_outlined,
             2,
           ),
           quick(
-            'Ask the guide',
-            'Search the official registration guide.',
+            t('Ask the guide', 'اسأل الدليل'),
+            t('Search the official registration guide.', 'ابحث في دليل التسجيل الرسمي.'),
             Icons.menu_book_outlined,
             4,
           ),
@@ -1034,13 +1035,13 @@ class _WorkspaceState extends State<Workspace> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading('Your planning journey'),
+              heading(t('Your planning journey', 'رحلة التخطيط')),
               space(14),
               for (final step in [
-                ('Confirm your study plan', confirmed, 1),
-                ('Explore eligible courses', eligibility['ok'] == true, 2),
-                ('Generate and compare schedules', schedule['ok'] == true, 3),
-                ('Save a preferred schedule', saved.isNotEmpty, 3),
+                (t('Confirm your study plan', 'أكد خطتك الدراسية'), confirmed, 1),
+                (t('Explore eligible courses', 'استكشف المواد المتاحة'), eligibility['ok'] == true, 2),
+                (t('Generate and compare schedules', 'أنشئ الجداول وقارن بينها'), schedule['ok'] == true, 3),
+                (t('Save a preferred schedule', 'احفظ الجدول المفضل'), saved.isNotEmpty, 3),
               ]) ...[
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -1050,12 +1051,12 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                   title: Text(
                     step.$1,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  trailing: const Icon(Icons.chevron_right, color: muted),
+                  trailing: Icon(Icons.chevron_right, color: muted),
                   onTap: () => navigate(step.$3),
                 ),
-                if (step.$3 != 3) const Divider(height: 1, color: line),
+                if (step.$3 != 3) Divider(height: 1, color: line),
               ],
             ],
           ),
@@ -1066,39 +1067,39 @@ class _WorkspaceState extends State<Workspace> {
 
   Widget errorResult(J r) =>
       r.isEmpty
-          ? const SizedBox.shrink()
+          ? SizedBox.shrink()
           : r['ok'] == true
-          ? const SizedBox.shrink()
+          ? SizedBox.shrink()
           : card(
             Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: amber),
-                const SizedBox(width: 12),
+                Icon(Icons.warning_amber_rounded, color: amber),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '${r['message'] ?? r['code'] ?? 'Unable to retrieve a verified result.'}',
-                    style: const TextStyle(color: amber, height: 1.4),
+                    style: TextStyle(color: amber, height: 1.4),
                   ),
                 ),
               ],
             ),
-            color: const Color(0xFFFFF9EC),
+            color: Color(0xFFFFF9EC),
           );
   Widget sources(J r) {
     final list = rows(r['sources']);
-    if (list.isEmpty) return const SizedBox.shrink();
+    if (list.isEmpty) return SizedBox.shrink();
     return card(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading('Sources from the guide'),
+          heading(t('Sources from the guide', 'المصادر من الدليل')),
           space(8),
           for (final a in list)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: Text(
                 'Article ${a['article']} · ${a['title']}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -1106,11 +1107,11 @@ class _WorkspaceState extends State<Workspace> {
               subtitle: Text('Page ${a['page']}'),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(12),
                   child: SelectableText(
                     '${a['quote']}',
                     textDirection: TextDirection.rtl,
-                    style: const TextStyle(height: 1.6),
+                    style: TextStyle(height: 1.6),
                   ),
                 ),
               ],
@@ -1130,12 +1131,12 @@ class _WorkspaceState extends State<Workspace> {
       final file = f.files.single;
       final extension = file.name.split('.').last.toLowerCase();
       if (!['pdf','png','jpg','jpeg','webp'].contains(extension)) {
-        throw Exception('Choose a PDF, PNG, JPG or WEBP report.');
+        throw Exception(t('Choose a PDF, PNG, JPG or WEBP report.', 'اختر تقريراً بصيغة PDF أو PNG أو JPG أو WEBP.'));
       }
       if (file.bytes == null || file.size == 0) {
-        throw Exception('Could not read the selected file. Try choosing it again.');
+        throw Exception(t('Could not read the selected file. Try choosing it again.', 'تعذرت قراءة الملف المحدد. اختره مجدداً.'));
       }
-      if (file.size > 8000000) throw Exception('Reports must be smaller than 8 MB.');
+      if (file.size > 8000000) throw Exception(t('Reports must be smaller than 8 MB.', 'يجب ألا يتجاوز حجم التقرير ٨ ميغابايت.'));
       final result = await service.post('/plan/extract', {
         'fileBase64': base64Encode(file.bytes!),
         'extension': extension,
@@ -1163,8 +1164,8 @@ class _WorkspaceState extends State<Workspace> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         heading(
-          'Study plan',
-          'Upload your plan, resolve ambiguous entries, and confirm before using it.',
+          t('Study plan', 'الخطة الدراسية'),
+          t('Upload your plan, resolve ambiguous entries, and confirm before using it.', 'ارفع خطتك وراجع البيانات غير الواضحة وأكدها قبل الاستخدام.'),
         ),
         space(),
         card(
@@ -1177,7 +1178,7 @@ class _WorkspaceState extends State<Workspace> {
                   color: lavender,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.cloud_upload_outlined,
                   color: purple,
                   size: 37,
@@ -1185,51 +1186,51 @@ class _WorkspaceState extends State<Workspace> {
               ),
               space(14),
               Text(
-                pickedFile ?? 'Upload your study plan',
-                style: const TextStyle(
+                pickedFile ?? t('Upload your study plan', 'رفع الخطة الدراسية'),
+                style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               space(6),
-              const Text(
-                'PDF, PNG, JPG or WEBP · up to 8 MB · processed in memory',
+              Text(
+                t('PDF, PNG, JPG or WEBP · up to 8 MB · processed in memory', 'PDF أو PNG أو JPG أو WEBP · حتى ٨ ميغابايت · معالجة في الذاكرة'),
                 style: TextStyle(color: muted),
               ),
               space(18),
               FilledButton.icon(
                 onPressed: busy ? null : choosePlan,
-                icon: const Icon(Icons.upload_file),
-                label: const Text('Choose file'),
+                icon: Icon(Icons.upload_file),
+                label: Text(t('Choose file', 'اختيار ملف')),
               ),
               space(10),
-              const Text(
-                'Your original file is never stored in Firebase Storage.',
+              Text(
+                t('Your original file is never stored in Firebase Storage.', 'لا يتم تخزين ملفك الأصلي في Firebase Storage.'),
                 style: TextStyle(color: muted, fontSize: 12),
               ),
             ],
           ),
         ),
-        if(planStatus!=null) ...[space(),card(Row(children:[const Icon(Icons.info_outline,color:purple),const SizedBox(width:10),Expanded(child:Text(planStatus!))]),color:lavender)],
+        if(planStatus!=null) ...[space(),card(Row(children:[Icon(Icons.info_outline,color:purple),SizedBox(width:10),Expanded(child:Text(planStatus!))]),color:lavender)],
         space(),
         grid([
           stat(
             'GPA',
             '${snapshot['gpa'] ?? '—'}',
             Icons.stacked_line_chart,
-            'Synthetic or confirmed record',
+            t('Synthetic or confirmed record', 'سجل تجريبي أو مؤكد'),
           ),
           stat(
-            'Completed credits',
+            t('Completed credits', 'الساعات المقطوعة'),
             '${snapshot['completedCredits'] ?? '—'}',
             Icons.school_outlined,
-            'Verified totals needed',
+            t('Verified totals needed', 'يلزم تأكيد المجاميع'),
           ),
           stat(
-            'Course attempts',
+            t('Course attempts', 'محاولات دراسة المواد'),
             '${attempts.length}',
             Icons.list_alt,
-            'Review each row',
+            t('Review each row', 'راجع كل صف'),
           ),
         ]),
         space(),
@@ -1239,20 +1240,20 @@ class _WorkspaceState extends State<Workspace> {
             children: [
               Row(
                 children: [
-                  Expanded(child: heading('Course review')),
+                  Expanded(child: heading(t('Course review', 'مراجعة المواد'))),
                   pill(
-                    confirmed ? 'Confirmed' : 'Needs confirmation',
+                    confirmed ? t('Confirmed', 'مؤكد') : t('Needs confirmation', 'بحاجة إلى تأكيد'),
                     color: confirmed ? green : amber,
                   ),
                 ],
               ),
               space(12),
               if (attempts.isEmpty)
-                const Text('No course attempts available yet.'),
+                Text(t('No course attempts available yet.', 'لا توجد محاولات دراسة بعد.')),
               for (final a in attempts)
-                if (!demo && editingPlan) Padding(padding: const EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(flex:3,child:DropdownButtonFormField<String>(value: courses.any((c)=>c['code']==a['code'])?a['code'] as String?:null,isExpanded:true,decoration:const InputDecoration(labelText:'Course'),items:[for(final c in courses) DropdownMenuItem(value:c['code'] as String,child:Text('${c['code']} · ${c['name']}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState((){a['code']=v;planChecked=false;}))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:gradeOptions.contains(a['grade'])?a['grade'] as String?:null,decoration:InputDecoration(labelText:'Grade',helperText:a['sourceGrade']?.toString(),helperMaxLines:2),items:[for(final g in gradeOptions) DropdownMenuItem(value:g,child:Text(g))],onChanged:(v)=>setState((){a['grade']=v;planChecked=false;}))),IconButton(onPressed:()=>setState((){draft.remove(a);planChecked=false;}),icon:const Icon(Icons.delete_outline))])) else ListTile(
+                if (!demo && editingPlan) Padding(padding: EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(flex:3,child:DropdownButtonFormField<String>(value: courses.any((c)=>c['code']==a['code'])?a['code'] as String?:null,isExpanded:true,decoration:InputDecoration(labelText:t('Course', 'المادة')),items:[for(final c in courses) DropdownMenuItem(value:c['code'] as String,child:Text('${c['code']} · ${c['name']}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState((){a['code']=v;planChecked=false;}))),SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:gradeOptions.contains(a['grade'])?a['grade'] as String?:null,decoration:InputDecoration(labelText:t('Grade', 'العلامة'),helperText:a['sourceGrade']?.toString(),helperMaxLines:2),items:[for(final g in gradeOptions) DropdownMenuItem(value:g,child:Text(g))],onChanged:(v)=>setState((){a['grade']=v;planChecked=false;}))),IconButton(onPressed:()=>setState((){draft.remove(a);planChecked=false;}),icon:Icon(Icons.delete_outline))])) else ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.book_outlined, color: purple),
+                  leading: Icon(Icons.book_outlined, color: purple),
                   title: Text(
                     courses
                             .firstWhere(
@@ -1269,24 +1270,24 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                 ),
               if (!demo) ...[
-                OutlinedButton.icon(onPressed:busy?null:()=>setState((){if(!editingPlan){draft=rows(snapshot['attempts']);editingPlan=true;} draft.add({'code':null,'grade':null});confirmed=false;planChecked=false;}),icon:const Icon(Icons.add),label:const Text('Add course manually')),
+                OutlinedButton.icon(onPressed:busy?null:()=>setState((){if(!editingPlan){draft=rows(snapshot['attempts']);editingPlan=true;} draft.add({'code':null,'grade':null});confirmed=false;planChecked=false;}),icon:Icon(Icons.add),label:Text(t('Add course manually', 'إضافة مادة يدوياً'))),
                 if(editingPlan)...[
-                  const Text('Review every extracted grade and enter the official printed totals. Blank future courses are excluded; non-graded or ambiguous statuses need reconciliation.'),
+                  Text(t('Review every extracted grade and enter the official printed totals. Blank future courses are excluded; non-graded or ambiguous statuses need reconciliation.', 'راجع جميع العلامات المستخرجة وأدخل المجاميع الرسمية. تستثنى المواد المستقبلية الفارغة وتراجع الحالات غير الواضحة.')),
                   space(8),
-                  TextField(controller:reportedGpa,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Official GPA (out of 4)')),
-                  space(8),TextField(controller:reportedCredits,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Official completed credits')),
-                  CheckboxListTile(value:planChecked,onChanged:(v)=>setState(()=>planChecked=v??false),title:const Text('I checked every attempt against my official study plan.')),
-                  FilledButton(onPressed:busy||!planChecked?null:()=>perform(()async{final r=await service.post('/plan/confirm',{'attempts':draft,'reviewed':true,'reportedGpa':reportedGpa.text,'reportedCredits':reportedCredits.text});snapshot=obj(r['snapshot']);confirmed=true;draft=[];editingPlan=false;eligibility={};schedule={};saved=[];toast('Study plan saved securely.');}),child:const Text('Confirm & save plan')),
+                  TextField(controller:reportedGpa,keyboardType:TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:t('Official GPA (out of 4)', 'المعدل الرسمي من ٤'))),
+                  space(8),TextField(controller:reportedCredits,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('Official completed credits', 'الساعات المقطوعة الرسمية'))),
+                  CheckboxListTile(value:planChecked,onChanged:(v)=>setState(()=>planChecked=v??false),title:Text(t('I checked every attempt against my official study plan.', 'راجعت جميع المحاولات وفق خطتي الرسمية.'))),
+                  FilledButton(onPressed:busy||!planChecked?null:()=>perform(()async{final r=await service.post('/plan/confirm',{'attempts':draft,'reviewed':true,'reportedGpa':reportedGpa.text,'reportedCredits':reportedCredits.text});snapshot=obj(r['snapshot']);confirmed=true;draft=[];editingPlan=false;eligibility={};schedule={};saved=[];toast(t('Study plan saved securely.', 'تم حفظ الخطة الدراسية بأمان.'));}),child:Text(t('Confirm & save plan', 'تأكيد وحفظ الخطة'))),
                 ],
               ],
               if (demo) ...[
-                const Divider(color: line),
+                Divider(color: line),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: planChecked,
                   onChanged: (v) => setState(() => planChecked = v ?? false),
-                  title: const Text(
-                    'I have reviewed the synthetic course record.',
+                  title: Text(
+                    t('I have reviewed the synthetic course record.', 'راجعت سجل المواد التجريبي.'),
                   ),
                 ),
                 FilledButton(
@@ -1294,10 +1295,10 @@ class _WorkspaceState extends State<Workspace> {
                       planChecked
                           ? () => setState(() {
                             confirmed = true;
-                            toast('Demo plan confirmed');
+                            toast(t('Demo plan confirmed', 'تم تأكيد الخطة التجريبية'));
                           })
                           : null,
-                  child: const Text('Confirm plan'),
+                  child: Text(t('Confirm plan', 'تأكيد الخطة')),
                 ),
               ],
             ],
@@ -1308,7 +1309,7 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> refreshEligibility() => perform(() async {
-    eligibility = await action('eligibility', 'Check eligible courses', '03', {
+    eligibility = await action('eligibility', t('Check eligible courses', 'التحقق من المواد المتاحة'), '03', {
       'snapshotJson': jsonEncode(snapshot),
     });
   });
@@ -1337,8 +1338,8 @@ class _WorkspaceState extends State<Workspace> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         heading(
-          'What can I take?',
-          'Every course includes its eligibility status and registration-rule evidence.',
+          t('What can I take?', 'ماذا يمكنني تسجيله؟'),
+          t('Every course includes its eligibility status and registration-rule evidence.', 'تتضمن كل مادة حالة الأهلية وأدلة قواعد التسجيل.'),
         ),
         space(),
         Wrap(
@@ -1347,8 +1348,8 @@ class _WorkspaceState extends State<Workspace> {
           children: [
             FilledButton.icon(
               onPressed: busy ? null : refreshEligibility,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Check eligibility'),
+              icon: Icon(Icons.refresh),
+              label: Text(t('Check eligibility', 'التحقق من الأهلية')),
             ),
             pill('${list.length} courses', icon: Icons.fact_check_outlined),
           ],
@@ -1362,8 +1363,8 @@ class _WorkspaceState extends State<Workspace> {
               TextField(
                 controller: search,
                 onChanged: (_) => setState(() => {}),
-                decoration: const InputDecoration(
-                  hintText: 'Search course name or code',
+                decoration: InputDecoration(
+                  hintText: t('Search course name or code', 'ابحث باسم المادة أو رقمها'),
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
@@ -1373,7 +1374,7 @@ class _WorkspaceState extends State<Workspace> {
                 children: [
                   for (final f in ['All', 'Available', 'Blocked'])
                     ChoiceChip(
-                      label: Text(f),
+                      label: Text(displayLabel(f)),
                       selected: filter == f,
                       onSelected: (_) => setState(() => filter = f),
                     ),
@@ -1381,9 +1382,9 @@ class _WorkspaceState extends State<Workspace> {
               ),
               space(12),
               if (filtered.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text('No matching courses.'),
+                  child: Text(t('No matching courses.', 'لا توجد مواد مطابقة.')),
                 ),
               for (final x in filtered)
                 ExpansionTile(
@@ -1400,7 +1401,7 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                   title: Text(
                     '${x['name']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${x['code']} · ${x['credits']} credits · Difficulty ${x['difficulty']}/5',
@@ -1501,7 +1502,7 @@ class _WorkspaceState extends State<Workspace> {
     }
   });
   Future<void> generate() => perform(() async {
-    if (!confirmed) throw Exception('Confirm your academic record first.');
+    if (!confirmed) throw Exception(t('Confirm your academic record first.', 'أكد سجلك الأكاديمي أولاً.'));
     schedule = await action(
       'generate_schedule',
       'Generate my confirmed schedule',
@@ -1519,8 +1520,8 @@ class _WorkspaceState extends State<Workspace> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'Build my schedule',
-        'Describe your ideal semester. Confirm the conditions before generating schedules.',
+        t('Build my schedule', 'إنشاء جدولي'),
+        t('Describe your ideal semester. Confirm the conditions before generating schedules.', 'صف فصلك المثالي وأكد الشروط قبل إنشاء الجداول.'),
       ),
       space(),
       card(
@@ -1529,15 +1530,15 @@ class _WorkspaceState extends State<Workspace> {
           children: [
             Row(
               children: [
-                const Icon(Icons.auto_awesome, color: purple),
-                const SizedBox(width: 8),
-                const Expanded(
+                Icon(Icons.auto_awesome, color: purple),
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'Tell Masar what you need',
+                    t('Tell Masar what you need', 'أخبر مسار بما تحتاجه'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
-                pill(demo ? 'Local demo' : 'AI agent'),
+                pill(demo ? t('Local demo', 'عرض تجريبي محلي') : t('AI agent', 'مساعد الذكاء الاصطناعي')),
               ],
             ),
             space(12),
@@ -1545,9 +1546,9 @@ class _WorkspaceState extends State<Workspace> {
               controller: request,
               minLines: 3,
               maxLines: 5,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText:
-                    'I want 15 credits, no 8 AM lectures and Thursday free if possible.',
+                    t('I want 15 credits, no 8 AM lectures and Thursday free if possible.', 'أريد ١٥ ساعة دون محاضرات الثامنة صباحاً والخميس عطلة إن أمكن.'),
               ),
             ),
             space(10),
@@ -1556,7 +1557,7 @@ class _WorkspaceState extends State<Workspace> {
               runSpacing: 8,
               children: [
                 ActionChip(
-                  label: const Text('12 credits · compact'),
+                  label: Text(t('12 credits · compact', '١٢ ساعة · جدول متقارب')),
                   onPressed:
                       () => setState(
                         () =>
@@ -1565,7 +1566,7 @@ class _WorkspaceState extends State<Workspace> {
                       ),
                 ),
                 ActionChip(
-                  label: const Text('طلب بالعربي'),
+                  label: Text('طلب بالعربي'),
                   onPressed:
                       () => setState(
                         () =>
@@ -1574,7 +1575,7 @@ class _WorkspaceState extends State<Workspace> {
                       ),
                 ),
                 ActionChip(
-                  label: const Text('24-credit rule test'),
+                  label: Text(t('24-credit rule test', 'اختبار قاعدة ٢٤ ساعة')),
                   onPressed:
                       () => setState(() => request.text = 'I want 24 credits.'),
                 ),
@@ -1583,8 +1584,8 @@ class _WorkspaceState extends State<Workspace> {
             space(16),
             FilledButton.icon(
               onPressed: busy ? null : understand,
-              icon: const Icon(Icons.psychology_outlined),
-              label: const Text('Interpret request'),
+              icon: Icon(Icons.psychology_outlined),
+              label: Text(t('Interpret request', 'فهم الطلب')),
             ),
           ],
         ),
@@ -1595,18 +1596,18 @@ class _WorkspaceState extends State<Workspace> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading('Confirm your conditions'),
+            heading(t('Confirm your conditions', 'تأكيد الشروط')),
             space(12),
-            const Text(
-              'Conditions must never be broken.',
+            Text(
+              t('Conditions must never be broken.', 'يجب الالتزام بجميع الشروط.'),
               style: TextStyle(color: muted),
             ),
             space(10),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Target credits',
+                    t('Target credits', 'الساعات المطلوبة'),
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -1615,11 +1616,11 @@ class _WorkspaceState extends State<Workspace> {
                       () => setState(
                         () => creditTarget = math.max(1, creditTarget - 1),
                       ),
-                  icon: const Icon(Icons.remove_circle_outline, color: purple),
+                  icon: Icon(Icons.remove_circle_outline, color: purple),
                 ),
                 Text(
                   '$creditTarget',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1629,35 +1630,35 @@ class _WorkspaceState extends State<Workspace> {
                       () => setState(
                         () => creditTarget = math.min(30, creditTarget + 1),
                       ),
-                  icon: const Icon(Icons.add_circle_outline, color: purple),
+                  icon: Icon(Icons.add_circle_outline, color: purple),
                 ),
               ],
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Exclude 08:00 lectures'),
+              title: Text(t('Exclude 08:00 lectures', 'استبعاد محاضرات الساعة الثامنة')),
               value: noEight,
               onChanged: (v) => setState(() => noEight = v),
             ),
-            const Divider(color: line),
-            heading('Flexible preferences'),
+            Divider(color: line),
+            heading(t('Flexible preferences', 'التفضيلات المرنة')),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Keep Thursday free if possible'),
+              title: Text(t('Keep Thursday free if possible', 'الخميس عطلة إن أمكن')),
               value: thursday,
               onChanged: (v) => setState(() => thursday = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Compact timetable / minimize gaps'),
+              title: Text(t('Compact timetable / minimize gaps', 'جدول متقارب وتقليل الفراغات')),
               value: compact,
               onChanged: (v) => setState(() => compact = v),
             ),
             space(12),
             FilledButton.icon(
               onPressed: busy ? null : generate,
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: const Text('Confirm & generate schedules'),
+              icon: Icon(Icons.calendar_month_outlined),
+              label: Text(t('Confirm & generate schedules', 'تأكيد وإنشاء الجداول')),
             ),
           ],
         ),
@@ -1685,16 +1686,16 @@ class _WorkspaceState extends State<Workspace> {
       children: [
         Row(
           children: [
-            Expanded(child: heading('Your schedule options')),
+            Expanded(child: heading(t('Your schedule options', 'خيارات جدولك'))),
             pill(
-              schedule['exact'] == true ? 'Exact target' : 'Alternative',
+              schedule['exact'] == true ? t('Exact target', 'مطابق للهدف') : t('Alternative', 'بديل'),
               color: schedule['exact'] == true ? green : amber,
             ),
           ],
         ),
         space(8),
         if (schedule['note'] != null)
-          Text('${schedule['note']}', style: const TextStyle(color: muted)),
+          Text('${schedule['note']}', style: TextStyle(color: muted)),
         space(10),
         Wrap(
           spacing: 8,
@@ -1710,22 +1711,22 @@ class _WorkspaceState extends State<Workspace> {
         space(12),
         grid([
           stat(
-            'Credits',
+            t('Credits', 'الساعات'),
             '${m['credits']}',
             Icons.school_outlined,
             'Target ${creditTarget}',
           ),
           stat(
-            'Campus days',
+            t('Campus days', 'أيام الدوام'),
             '${m['campusDays']}',
             Icons.date_range_outlined,
-            'Days on campus',
+            t('Days on campus', 'أيام الحضور'),
           ),
           stat(
-            'Gaps',
+            t('Gaps', 'الفراغات'),
             '${m['gapMinutes']} min',
             Icons.schedule,
-            'Between classes',
+            t('Between classes', 'بين المحاضرات'),
           ),
         ]),
         space(),
@@ -1733,7 +1734,7 @@ class _WorkspaceState extends State<Workspace> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading('Weekly timetable'),
+              heading(t('Weekly timetable', 'الجدول الأسبوعي')),
               space(14),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1743,12 +1744,12 @@ class _WorkspaceState extends State<Workspace> {
                     for (final day in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'])
                       Container(
                         width: 143,
-                        margin: const EdgeInsets.only(right: 8),
+                        margin: EdgeInsets.only(right: 8),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: lavender,
                                 borderRadius: BorderRadius.circular(8),
@@ -1756,7 +1757,7 @@ class _WorkspaceState extends State<Workspace> {
                               child: Text(
                                 day,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: purple,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1768,11 +1769,11 @@ class _WorkspaceState extends State<Workspace> {
                                   (s['days'] as List?)?.contains(day) ?? false,
                             ))
                               Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.all(10),
+                                margin: EdgeInsets.only(bottom: 8),
+                                padding: EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF4F0FD),
-                                  border: const Border(
+                                  color: Color(0xFFF4F0FD),
+                                  border: Border(
                                     left: BorderSide(color: purple, width: 3),
                                   ),
                                   borderRadius: BorderRadius.circular(7),
@@ -1782,7 +1783,7 @@ class _WorkspaceState extends State<Workspace> {
                                   children: [
                                     Text(
                                       '${s['start']} – ${s['end']}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: purple,
                                         fontWeight: FontWeight.w600,
@@ -1791,14 +1792,14 @@ class _WorkspaceState extends State<Workspace> {
                                     space(5),
                                     Text(
                                       '${s['name']}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     Text(
                                       'Section ${s['section']}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: muted,
                                       ),
@@ -1817,11 +1818,11 @@ class _WorkspaceState extends State<Workspace> {
               ))
                 ListTile(
                   title: Text('${s['name']}'),
-                  subtitle: const Text('Untimed section'),
+                  subtitle: Text(t('Untimed section', 'شعبة دون موعد')),
                 ),
               space(12),
-              const Divider(color: line),
-              heading('Registration rules'),
+              Divider(color: line),
+              heading(t('Registration rules', 'قواعد التسجيل')),
               space(10),
               Wrap(
                 spacing: 8,
@@ -1836,10 +1837,10 @@ class _WorkspaceState extends State<Workspace> {
               ),
               if ((current['unmetPreferences'] as List?)?.isNotEmpty ?? false)
                 Padding(
-                  padding: const EdgeInsets.only(top: 14),
+                  padding: EdgeInsets.only(top: 14),
                   child: Text(
                     'Unmet preferred free day(s): ${(current['unmetPreferences'] as List).join(', ')}',
-                    style: const TextStyle(color: amber),
+                    style: TextStyle(color: amber),
                   ),
                 ),
               space(16),
@@ -1849,19 +1850,19 @@ class _WorkspaceState extends State<Workspace> {
                 children: [
                   FilledButton.icon(
                     onPressed: busy?null:()=>perform(()async{
-                      if(demo){saved.add(Map.of(current));toast('Saved to this demo session.');return;}
-                      final r=await service.post('/schedules/save',{'runId':schedule['runId'],'index':scheduleIndex,'acceptAlternative':schedule['exact']!=true});saved=rows(r['saved']);toast('Schedule saved to your account.');
+                      if(demo){saved.add(Map.of(current));toast(t('Saved to this demo session.', 'تم الحفظ في الجلسة التجريبية.'));return;}
+                      final r=await service.post('/schedules/save',{'runId':schedule['runId'],'index':scheduleIndex,'acceptAlternative':schedule['exact']!=true});saved=rows(r['saved']);toast(t('Schedule saved to your account.', 'تم حفظ الجدول في حسابك.'));
                     }),
-                    icon: const Icon(Icons.bookmark_outline),
+                    icon: Icon(Icons.bookmark_outline),
                     label: Text(
                       schedule['exact'] == true
-                          ? 'Save schedule'
-                          : 'Accept alternative & save',
+                          ? t('Save schedule', 'حفظ الجدول')
+                          : t('Accept alternative & save', 'قبول البديل وحفظه'),
                     ),
                   ),
                   OutlinedButton(
                     onPressed: () => navigate(7),
-                    child: const Text('Request advisor review'),
+                    child: Text(t('Request advisor review', 'طلب مراجعة المرشد')),
                   ),
                 ],
               ),
@@ -1876,8 +1877,8 @@ class _WorkspaceState extends State<Workspace> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'Registration guide',
-        'Ask in Arabic or English. Answers are grounded in exact guide excerpts.',
+        t('Registration guide', 'دليل التسجيل'),
+        t('Ask in Arabic or English. Answers are grounded in exact guide excerpts.', 'اسأل بالعربية أو الإنجليزية. الإجابات تستند إلى نصوص الدليل.'),
       ),
       space(),
       card(
@@ -1886,8 +1887,8 @@ class _WorkspaceState extends State<Workspace> {
           children: [
             TextField(
               controller: guideSearch,
-              decoration: const InputDecoration(
-                hintText: 'How many credits can I take on academic probation?',
+              decoration: InputDecoration(
+                hintText: t('How many credits can I take on academic probation?', 'كم ساعة يمكنني تسجيلها تحت الإنذار الأكاديمي؟'),
                 prefixIcon: Icon(Icons.search),
               ),
             ),
@@ -1904,8 +1905,8 @@ class _WorkspaceState extends State<Workspace> {
                           {'message': guideSearch.text, 'articleIdsJson': '[]'},
                         );
                       }),
-              icon: const Icon(Icons.search),
-              label: const Text('Search guide'),
+              icon: Icon(Icons.search),
+              label: Text(t('Search guide', 'البحث في الدليل')),
             ),
             space(12),
             Wrap(
@@ -1913,9 +1914,9 @@ class _WorkspaceState extends State<Workspace> {
               runSpacing: 8,
               children: [
                 for (final q in [
-                  'Academic probation',
-                  'Prerequisites',
-                  'Credit limit',
+                  t('Academic probation', 'الإنذار الأكاديمي'),
+                  t('Prerequisites', 'المتطلبات السابقة'),
+                  t('Credit limit', 'الحد الأقصى للساعات'),
                   'وين موقف الباصات؟',
                 ])
                   ActionChip(
@@ -1935,7 +1936,7 @@ class _WorkspaceState extends State<Workspace> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading('Browse all articles'),
+            heading(t('Browse all articles', 'تصفح جميع المواد القانونية')),
             for (final a in guide)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
@@ -1943,11 +1944,11 @@ class _WorkspaceState extends State<Workspace> {
                 subtitle: Text('Page ${a['page']}'),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     child: SelectableText(
                       '${a['quote']}',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(height: 1.6),
+                      style: TextStyle(height: 1.6),
                     ),
                   ),
                 ],
@@ -1960,7 +1961,7 @@ class _WorkspaceState extends State<Workspace> {
   Widget coursePicker() => DropdownButtonFormField<String>(
     isExpanded: true,
     value: courseChoice,
-    decoration: const InputDecoration(labelText: 'Select course'),
+    decoration: InputDecoration(labelText: t('Select course', 'اختر المادة')),
     items: [
       for (final c in courses)
         DropdownMenuItem(
@@ -1977,8 +1978,8 @@ class _WorkspaceState extends State<Workspace> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'What-if analysis',
-        'See which courses depend on the course you fail, pass or postpone.',
+        t('What-if analysis', 'تحليل السيناريوهات'),
+        t('See which courses depend on the course you fail, pass or postpone.', 'اعرف المواد التي تعتمد على المادة عند الرسوب أو النجاح أو التأجيل.'),
       ),
       space(),
       card(
@@ -1992,7 +1993,7 @@ class _WorkspaceState extends State<Workspace> {
               children: [
                 for (final s in ['postpone', 'fail', 'pass'])
                   ChoiceChip(
-                    label: Text(s),
+                    label: Text(displayLabel(s)),
                     selected: scenario == s,
                     onSelected: (_) => setState(() => scenario = s),
                   ),
@@ -2015,7 +2016,7 @@ class _WorkspaceState extends State<Workspace> {
                           }, extra:{'courseCode':courseChoice,'scenario':scenario},
                         );
                       }),
-              child: const Text('Analyze impact'),
+              child: Text(t('Analyze impact', 'تحليل الأثر')),
             ),
           ],
         ),
@@ -2027,13 +2028,13 @@ class _WorkspaceState extends State<Workspace> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading('Affected prerequisite paths'),
+              heading(t('Affected prerequisite paths', 'مسارات المتطلبات المتأثرة')),
               space(6),
               Text('${obj(whatIf['course'])['name']} · ${whatIf['scenario']}'),
               space(10),
               for (final c in rows(whatIf['dependentCourses']))
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.account_tree_outlined,
                     color: purple,
                   ),
@@ -2041,8 +2042,8 @@ class _WorkspaceState extends State<Workspace> {
                   subtitle: Text('${c['code']}'),
                 ),
               if (rows(whatIf['dependentCourses']).isEmpty)
-                const Text('No prerequisite-dependent courses found.'),
-              Text('${whatIf['note']}', style: const TextStyle(color: muted)),
+                Text(t('No prerequisite-dependent courses found.', 'لا توجد مواد تعتمد على هذه المادة.')),
+              Text('${whatIf['note']}', style: TextStyle(color: muted)),
             ],
           ),
         ),
@@ -2055,22 +2056,22 @@ class _WorkspaceState extends State<Workspace> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'GPA simulator',
-        'Estimate your cumulative GPA based on verified grade rules.',
+        t('GPA simulator', 'محاكي المعدل'),
+        t('Estimate your cumulative GPA based on verified grade rules.', 'قدّر معدلك التراكمي وفق قواعد العلامات.'),
       ),
       space(),
       grid([
         stat(
-          'Current GPA',
+          t('Current GPA', 'المعدل الحالي'),
           '${snapshot['gpa'] ?? '—'}',
           Icons.trending_up,
-          'Current record',
+          t('Current record', 'السجل الحالي'),
         ),
         stat(
-          'Projected GPA',
+          t('Projected GPA', 'المعدل المتوقع'),
           gpa['projectedGpa']?.toString() ?? '—',
           Icons.calculate_outlined,
-          gpa['estimatedBase'] == true ? 'Approximate · estimated credit base' : 'Hypothetical only',
+          gpa['estimatedBase'] == true ? t('Approximate · estimated credit base', 'تقريبي · ساعات مقدرة') : t('Hypothetical only', 'افتراضي فقط'),
         ),
       ]),
       space(),
@@ -2082,7 +2083,7 @@ class _WorkspaceState extends State<Workspace> {
             space(14),
             DropdownButtonFormField<String>(
               value: expectedGrade,
-              decoration: const InputDecoration(labelText: 'Expected grade'),
+              decoration: InputDecoration(labelText: t('Expected grade', 'العلامة المتوقعة')),
               items: [
                 for (final g in [
                   'A',
@@ -2119,7 +2120,7 @@ class _WorkspaceState extends State<Workspace> {
                           }, extra:{'courseCode':courseChoice,'grade':expectedGrade},
                         );
                       }),
-              child: const Text('Calculate projection'),
+              child: Text(t('Calculate projection', 'احسب المعدل المتوقع')),
             ),
           ],
         ),
@@ -2127,7 +2128,7 @@ class _WorkspaceState extends State<Workspace> {
       space(),
       errorResult(gpa),
       if (gpa['ok'] == true) ...[
-        if (gpa['note'] != null) Text('${gpa['note']}', style: const TextStyle(color: muted)),
+        if (gpa['note'] != null) Text('${gpa['note']}', style: TextStyle(color: muted)),
         sources(gpa),
       ],
     ],
@@ -2136,8 +2137,8 @@ class _WorkspaceState extends State<Workspace> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'Advisor review',
-        'Optional student-union review before confirming your schedule.',
+        t('Advisor review', 'مراجعة المرشد'),
+        t('Optional student-union review before confirming your schedule.', 'مراجعة اختيارية من اتحاد الطلبة قبل تأكيد الجدول.'),
       ),
       space(),
       card(
@@ -2146,15 +2147,15 @@ class _WorkspaceState extends State<Workspace> {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.support_agent_outlined,
                   color: purple,
                   size: 40,
                 ),
-                const SizedBox(width: 14),
-                Expanded(child: heading('Schedule review')),
+                SizedBox(width: 14),
+                Expanded(child: heading(t('Schedule review', 'مراجعة الجدول'))),
                 pill(
-                  advisorRequested ? 'Draft prepared' : 'Not requested',
+                  advisorRequested ? t('Draft prepared', 'تم إعداد المسودة') : t('Not requested', 'لم يتم الطلب'),
                   color: advisorRequested ? amber : muted,
                 ),
               ],
@@ -2162,11 +2163,11 @@ class _WorkspaceState extends State<Workspace> {
             space(18),
             Text(
               saved.isEmpty
-                  ? 'Save a suggested schedule first.'
+                  ? t('Save a suggested schedule first.', 'احفظ جدولاً مقترحاً أولاً.')
                   : '${saved.length} saved schedule(s) available for review.',
             ),
             space(8),
-            const Text(
+            Text(
               'Approval is required only for course loads above 18 credits; an actual authorized approval must be recorded on the server.',
             ),
             space(16),
@@ -2178,7 +2179,7 @@ class _WorkspaceState extends State<Workspace> {
                         if(!demo){final r=await service.post('/advisor/request',{});notice=r['message']?.toString();}else{notice='Demo review prepared. No advisor was contacted.';}
                         advisorRequested=true;
                       }),
-              child: const Text('Prepare review request'),
+              child: Text(t('Prepare review request', 'إعداد طلب المراجعة')),
             ),
           ],
         ),
@@ -2191,9 +2192,9 @@ class _WorkspaceState extends State<Workspace> {
       final picked = await FilePicker.platform.pickFiles(type: FileType.any, withData: true, allowMultiple: false);
       if (picked == null) return;
       final file = picked.files.single;
-      if (!file.name.toLowerCase().endsWith('.csv')) throw Exception('Choose a .csv file.');
-      if (file.bytes == null || file.size == 0) throw Exception('Could not read the selected file. Please select it again.');
-      if (file.size > 1000000) throw Exception('CSV must be smaller than 1 MB.');
+      if (!file.name.toLowerCase().endsWith('.csv')) throw Exception(t('Choose a .csv file.', 'اختر ملف CSV.'));
+      if (file.bytes == null || file.size == 0) throw Exception(t('Could not read the selected file. Please select it again.', 'تعذرت قراءة الملف. يرجى اختياره مجدداً.'));
+      if (file.size > 1000000) throw Exception(t('CSV must be smaller than 1 MB.', 'يجب ألا يتجاوز ملف CSV ميغابايت واحداً.'));
       final encoded = base64Encode(file.bytes!);
       final result = await service.post('/admin/validate', {'kind':catalog ? 'catalog' : 'timetable','csvBase64':encoded});
       if (catalog) { catalogBase64=encoded; catalogFile=file.name; catalogRows=result['rows'] as int; }
@@ -2216,20 +2217,20 @@ class _WorkspaceState extends State<Workspace> {
       children: [
         Icon(catalog ? Icons.table_chart_outlined : Icons.calendar_month_outlined,color:purple,size:34),
         space(14),
-        heading(catalog ? 'Course catalog' : 'Term timetable'),
+        heading(catalog ? t('Course catalog', 'دليل المواد') : t('Term timetable', 'جدول الفصل')),
         space(8),
-        Text(catalog ? 'Course codes, names, credits, prerequisites and difficulty.' : 'Sections, days, meeting times and term.'),
+        Text(catalog ? t('Course codes, names, credits, prerequisites and difficulty.', 'أرقام المواد وأسماؤها وساعاتها ومتطلباتها وصعوبتها.') : t('Sections, days, meeting times and term.', 'الشعب والأيام والمواعيد والفصل.')),
         space(16),
         if(file != null) ...[
-          Text(file, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(file, style: TextStyle(fontWeight: FontWeight.w600)),
           space(6),
           pill('$count rows validated', color: green, icon: Icons.check_circle_outline),
           space(12),
         ],
-        OutlinedButton.icon(onPressed:busy?null:()=>chooseCsv(catalog),icon:const Icon(Icons.upload_file),label:Text(file == null ? 'Select CSV' : 'Replace CSV')),
+        OutlinedButton.icon(onPressed:busy?null:()=>chooseCsv(catalog),icon:Icon(Icons.upload_file),label:Text(file == null ? t('Select CSV', 'اختيار CSV') : t('Replace CSV', 'استبدال CSV'))),
         if(file != null) TextButton(onPressed:busy?null:()=>setState((){
           if(catalog){catalogBase64=null;catalogFile=null;catalogRows=null;}else{timetableBase64=null;timetableFile=null;timetableRows=null;}
-        }),child:const Text('Remove')),
+        }),child:Text(t('Remove', 'إزالة'))),
       ],
     ));
   }
@@ -2237,17 +2238,17 @@ class _WorkspaceState extends State<Workspace> {
   Widget adminPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      heading('Admin dashboard','Manage academic data used by students and the AI advisor.'),
+      heading(t('Admin dashboard', 'لوحة الإدارة'),t('Manage academic data used by students and the AI advisor.', 'إدارة البيانات الأكاديمية المستخدمة من الطلبة والمساعد الذكي.')),
       space(),
       card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        heading('Data administration','Upload your catalog and timetable, review validation, then publish.'),
+        heading(t('Data administration', 'إدارة البيانات'),t('Upload your catalog and timetable, review validation, then publish.', 'ارفع دليل المواد والجدول وراجع التحقق ثم انشرهما.')),
         space(16),
         DropdownButtonFormField<String>(
           value:service.dataset,
-          decoration:const InputDecoration(labelText:'Dataset to update'),
-          items:const [
-            DropdownMenuItem(value:'primary',child:Text('Primary catalog / timetable')),
-            DropdownMenuItem(value:'alternate',child:Text('Alternate catalog / timetable')),
+          decoration:InputDecoration(labelText:t('Dataset to update', 'مجموعة البيانات المراد تحديثها')),
+          items:[
+            DropdownMenuItem(value:'primary',child:Text(t('Primary catalog / timetable', 'دليل المواد والجدول الأساسي'))),
+            DropdownMenuItem(value:'alternate',child:Text(t('Alternate catalog / timetable', 'دليل المواد والجدول البديل'))),
           ],
           onChanged:busy?null:(v)=>perform(()async{final old=service.dataset;service.dataset=v!;try{await loadProfile();clearAdminDraft();}catch(e){service.dataset=old;rethrow;}}),
         ),
@@ -2258,7 +2259,7 @@ class _WorkspaceState extends State<Workspace> {
       grid([uploadCard(true),uploadCard(false)],min:300),
       space(),
       card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        heading('Save changes','Validated data will be published to Firestore and used by the academic advisor. No original files are stored.'),
+        heading(t('Save changes', 'حفظ التغييرات'),t('Validated data will be published to Firestore and used by the academic advisor. No original files are stored.', 'ستنشر البيانات المتحققة في Firestore لاستخدام المرشد الأكاديمي دون تخزين الملفات الأصلية.')),
         space(14),
         FilledButton.icon(
           onPressed:busy || (catalogBase64==null && timetableBase64==null) ? null : ()=>perform(()async{
@@ -2270,10 +2271,10 @@ class _WorkspaceState extends State<Workspace> {
             clearAdminDraft();
             adminStatus='Saved to Firestore: ${result['courses']} courses, ${result['sections']} matching sections. ${result['skipped']} unmatched sections excluded.';
           }),
-          icon:const Icon(Icons.save_outlined),
-          label:const Text('Save changes'),
+          icon:Icon(Icons.save_outlined),
+          label:Text(t('Save changes', 'حفظ التغييرات')),
         ),
-        if(adminStatus!=null) ...[space(14),Text(adminStatus!,style:const TextStyle(color:green,fontWeight:FontWeight.w600))],
+        if(adminStatus!=null) ...[space(14),Text(adminStatus!,style:TextStyle(color:green,fontWeight:FontWeight.w600))],
       ])),
     ],
   );
@@ -2290,41 +2291,41 @@ class _WorkspaceState extends State<Workspace> {
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      heading('Settings', 'Manage your account and the workspace.'),
+      heading(t('Settings', 'الإعدادات'), t('Manage your account and the workspace.', 'إدارة حسابك ومساحة العمل.')),
       space(),
       card(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading(demo ? 'Connect your account' : 'Signed in'),
+            heading(demo ? t('Connect your account', 'ربط حسابك') : t('Signed in', 'تم تسجيل الدخول')),
             space(10),
             if (demo) ...[
-              const Text(
+              Text(
                 'The preview uses synthetic data. Configure Firebase Authentication and the secured backend to use your real account.',
               ),
               space(14),
               TextField(
                 controller: email,
-                decoration: const InputDecoration(labelText: 'Email address'),
+                decoration: InputDecoration(labelText: t('Email address', 'البريد الإلكتروني')),
                 keyboardType: TextInputType.emailAddress,
               ),
               space(10),
               TextField(
                 controller: password,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                decoration: InputDecoration(labelText: t('Password', 'كلمة المرور')),
               ),
               space(14),
               Wrap(spacing:10,runSpacing:8,children:[
-                FilledButton(onPressed:busy?null:()=>connectAccount(false),child:const Text('Sign in with Firebase')),
-                OutlinedButton(onPressed:busy?null:()=>connectAccount(true),child:const Text('Create account')),
+                FilledButton(onPressed:busy?null:()=>connectAccount(false),child:Text(t('Sign in with Firebase', 'تسجيل الدخول عبر Firebase'))),
+                OutlinedButton(onPressed:busy?null:()=>connectAccount(true),child:Text(t('Create account', 'إنشاء حساب'))),
               ]),
             ] else ...[
-              Text(account ?? 'Account'),
+              Text(account ?? t('Account', 'الحساب')),
               space(10),
-              DropdownButtonFormField<String>(value:service.dataset,decoration:const InputDecoration(labelText:'Academic dataset'),items:const [DropdownMenuItem(value:'primary',child:Text('Primary catalog / 2026-2')),DropdownMenuItem(value:'alternate',child:Text('Alternate catalog / timetable'))],onChanged:busy?null:(v)=>perform(()async{final old=service.dataset;service.dataset=v!;try{await loadProfile();}catch(e){service.dataset=old;rethrow;}})),
+              DropdownButtonFormField<String>(value:service.dataset,decoration:InputDecoration(labelText:t('Academic dataset', 'مجموعة البيانات الأكاديمية')),items:[DropdownMenuItem(value:'primary',child:Text(t('Primary catalog / 2026-2', 'الدليل الأساسي / ٢٠٢٦-٢'))),DropdownMenuItem(value:'alternate',child:Text(t('Alternate catalog / timetable', 'دليل المواد والجدول البديل')))],onChanged:busy?null:(v)=>perform(()async{final old=service.dataset;service.dataset=v!;try{await loadProfile();}catch(e){service.dataset=old;rethrow;}})),
               space(10),
-              OutlinedButton(onPressed:busy?null:()=>perform(()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete academic record?'),content:const Text('Your confirmed plan and saved schedules for this dataset will be permanently deleted.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(yes==true){await service.post('/plan/delete',{'confirmed':true});await loadProfile();}}),child:const Text('Delete academic data')),
+              OutlinedButton(onPressed:busy?null:()=>perform(()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(t('Delete academic record?', 'حذف السجل الأكاديمي؟')),content:Text(t('Your confirmed plan and saved schedules for this dataset will be permanently deleted.', 'سيتم حذف خطتك المؤكدة والجداول المحفوظة نهائياً.')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(t('Cancel', 'إلغاء'))),TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(t('Delete', 'حذف')))]));if(yes==true){await service.post('/plan/delete',{'confirmed':true});await loadProfile();}}),child:Text(t('Delete academic data', 'حذف البيانات الأكاديمية'))),
 
               space(),
               OutlinedButton(
@@ -2361,7 +2362,7 @@ class _WorkspaceState extends State<Workspace> {
                   reportedGpa.clear();
                   reportedCredits.clear();
                 }),
-                child: const Text('Sign out'),
+                child: Text(t('Sign out', 'تسجيل الخروج')),
               ),
             ],
           ],
@@ -2372,27 +2373,27 @@ class _WorkspaceState extends State<Workspace> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading('Privacy'),
+            heading(t('Privacy', 'الخصوصية')),
             space(12),
-            const ListTile(
+            ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.lock_outline, color: purple),
-              title: Text('No original file storage'),
+              title: Text(t('No original file storage', 'عدم تخزين الملفات الأصلية')),
               subtitle: Text(
-                'Study plans are intended to be processed in memory.',
+                t('Study plans are intended to be processed in memory.', 'تتم معالجة الخطط الدراسية في الذاكرة.'),
               ),
             ),
-            const ListTile(
+            ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.security_outlined, color: purple),
-              title: Text('Server-only API credentials'),
+              title: Text(t('Server-only API credentials', 'بيانات اعتماد الخادم فقط')),
               subtitle: Text(
-                'OpenAI and n8n secrets must never be embedded in Flutter.',
+                t('OpenAI and n8n secrets must never be embedded in Flutter.', 'يجب عدم تضمين مفاتيح OpenAI وn8n السرية في Flutter.'),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Arabic navigation'),
+              title: Text(t('Arabic navigation', 'اللغة العربية')),
               value: arabic,
               onChanged: (v) => setState(() => arabic = v),
             ),
