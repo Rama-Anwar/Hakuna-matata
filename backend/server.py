@@ -1,7 +1,8 @@
 """Local-only Masar gateway. No Firebase Admin key or Storage required."""
 import base64, hashlib, hmac, io, json, os, re, secrets, subprocess, time, unicodedata
 from pathlib import Path
-import httpx, jwt, fitz
+import httpx, jwt
+import pymupdf as fitz
 from PIL import Image
 from cryptography import x509
 from dotenv import load_dotenv
@@ -18,7 +19,7 @@ N8N=os.getenv('MASAR_N8N_BASE','https://n8n-team.nuqta-ai.tech/webhook').rstrip(
 KEY=os.getenv('MASAR_N8N_KEY','')
 SECRET=os.getenv('MASAR_STATE_SECRET','')
 DB=f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-DATA={k:json.loads((ROOT/'data'/f'{k}.json').read_text()) for k in ['primary','alternate']}
+DATA={k:json.loads((ROOT/'data'/f'{k}.json').read_text(encoding='utf-8')) for k in ['primary','alternate']}
 POINTS={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0}
 GRADES=set(POINTS)|{'W','I','P','IP','EX'}
 app=FastAPI(title='Masar local API',docs_url=None,redoc_url=None)
@@ -99,7 +100,7 @@ def n8n(endpoint,payload):
         return j
     except (httpx.HTTPError,ValueError,ImportError):fail(502,'n8n returned an unavailable or invalid response.')
 def engine(payload):
-    try:return json.loads(subprocess.run(['node',str(ROOT/'engine.cjs')],input=json.dumps(payload),text=True,capture_output=True,check=True,timeout=12).stdout)
+    try:return json.loads(subprocess.run(['node',str(ROOT/'engine.cjs')],input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,timeout=12).stdout)
     except Exception:fail(502,'Local academic validation failed. Install Node.js 20+.')
 def sanitize(message,k):
     # Allow only academic vocabulary and known catalog words; reject rather than leak unknown tokens.
@@ -112,7 +113,7 @@ def sanitize(message,k):
     vocabulary=tokens("i me my we our you your can could should would what if how when where why is are was were do does did have has had a an the and or with without for in on at to from of by about not no yes please want need like help explain tell show find get take taking register registration registered course courses class classes lecture lectures lab labs tutorial timetable schedule schedules semester term summer fall spring credit credits hour hours study plan academic guide rule rules regulation regulations article articles gpa average grade grades major degree university graduate graduation prerequisite prerequisites corequisite corequisites required optional elective electives eligible eligibility blocked conditional offered seats seat availability available unavailable full maximum minimum max min load overload probation fail failed failing pass passed passing retake repeat repeated withdraw withdrawal incomplete conflict clash overlap compact balanced easy difficult hard difficulty morning afternoon evening early late start end free day days sunday monday tuesday wednesday thursday friday saturday sun mon tue wed thu fri sat avoid prefer preference preferences priority progress gaps gap between after before until only exactly around under above least most change replace postpone simulation projection calculate expected impact unlock independent computer programming math mathematics english arabic data science software engineering system systems network networks operating algorithms structure structures database databases theory project training عملي نظري مساق مساقات مادة مواد ساعة ساعات تسجيل أسجل سجل اسجل بدي بدّي اريد أريد ادرس أدرس فصل الفصل الصيفي صيفي محاضرة محاضرات بدون ما مش لا نعم اذا إذا شو كيف متى ليش هل ممكن بقدر اقدر أقدر لازم افضل أفضل الخميس الاحد الأحد الاثنين الإثنين الثلاثاء الاربعاء الأربعاء الجمعة السبت فاضي فارغ صباح صباحا مساء مساءً الساعة الساعه ثمانية ثمانيه تسعة تسعه من الى إلى قبل بعد بين وانا وأنا انا أنا لي عندي علي على عن في مع بدون كل هاي هذا هذه شوفي شوف تخصص جامعة طالب طلبة معدل المعدل تراكمي نجاح ناجح رسوب راسب اعادة إعادة انسحاب جدول الجدول شروط شرط متطلبات متطلب سابقة سابق متزامن متزامنة عدد حد أدنى اقصى أقصى مسموح مشروط مرشد ارشاد إرشاد طالب ساعات معتمدة معتمد انجح أنجح ارسب أرسب الدوام يوم أيام ايام لو كان بديش وقت وقتي بقدرش اذا بتقدر إذا ممكن")
     vocabulary |= tokens(' '.join(c['name'] for c in DATA[k]['courses']))
     guide=ROOT.parent/'assets'/'guide.json'
-    if guide.exists():vocabulary |= tokens(' '.join(a['title']+' '+a['quote'] for a in json.loads(guide.read_text())))
+    if guide.exists():vocabulary |= tokens(' '.join(a['title']+' '+a['quote'] for a in json.loads(guide.read_text(encoding='utf-8'))))
     known_codes={c['code'] for c in DATA[k]['courses']}
     for word in tokens(message):
         if word in vocabulary or word in known_codes or word.isdigit() and len(word)<=2:continue
@@ -147,7 +148,7 @@ def ocr(raw):
         with Image.open(io.BytesIO(raw)) as im:
             if im.width*im.height>20_000_000:fail(413,'Image too large.')
             buf=io.BytesIO();im.convert('RGB').save(buf,format='PNG')
-        langs=subprocess.run(['tesseract','--list-langs'],capture_output=True,text=True,timeout=5).stdout.split()
+        langs=subprocess.run(['tesseract','--list-langs'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=5).stdout.split()
         r=subprocess.run(['tesseract','stdin','stdout','-l','eng+ara' if 'ara' in langs else 'eng'],input=buf.getvalue(),capture_output=True,timeout=30,check=True)
         return r.stdout.decode('utf-8','replace')
     except HTTPException:raise

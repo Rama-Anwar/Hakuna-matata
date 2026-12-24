@@ -36,7 +36,8 @@ class Gateway(unittest.TestCase):
   with patch.object(s,'n8n',return_value={'ok':True,'kind':'schedule_results','exact':True,'schedules':[{'sections':[{'code':'fake','section':'1'}]}]}):
    self.assertEqual(self.client.post('/api/agent',json={'operation':'generate_schedule','confirmedPreferences':{'conditions':{'targetCredits':12}}}).status_code,502)
  def test_extract_ai_cross_check(self):
-  import fitz,base64
+  import pymupdf as fitz
+  import base64
   with fitz.open() as pdf:
    page=pdf.new_page();page.insert_text((72,72),'1910011100 Intro to Programming B')
    encoded=base64.b64encode(pdf.tobytes()).decode()

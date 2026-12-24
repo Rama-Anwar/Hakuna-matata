@@ -11,7 +11,7 @@ if (dist / 'index.html').is_file() and (dist / 'main.dart.js').is_file():
     print('Flutter website is ready.')
     raise SystemExit(0)
 prebuilt = root / 'prebuilt'
-manifest = json.loads((prebuilt / 'manifest.json').read_text())
+manifest = json.loads((prebuilt / 'manifest.json').read_text(encoding='utf-8'))
 buf = io.BytesIO()
 for part in manifest['parts']:
     data = (prebuilt / part['name']).read_bytes()

@@ -6,7 +6,8 @@ Run from project root: python -m backend.live_smoke
 import argparse, base64, json, os, secrets, subprocess, sys
 from pathlib import Path
 from unittest.mock import patch
-import fitz, httpx
+import pymupdf as fitz
+import httpx
 from fastapi.testclient import TestClient
 # A random HMAC key protects only throwaway QA accounts; never touch real user documents.
 os.environ["MASAR_STATE_SECRET"] = secrets.token_hex(32)
@@ -32,9 +33,9 @@ def mock_n8n(endpoint,payload):
         return {"ok":True,"kind":"study_plan_draft","rows":[{"line":i,"code":line.split()[0],"grade":line.split()[-1],"warnings":[]} for i,line in enumerate(payload["lines"])]}
     op=payload["operation"]
     if op=="generate_schedule":
-        engine=(s.ROOT/"engine.cjs").read_text().split("const fs=require('fs');")[0]
+        engine=(s.ROOT/"engine.cjs").read_text(encoding='utf-8').split("const fs=require('fs');")[0]
         js=engine+'\nconst x=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(JSON.stringify(schedules(x.snapshot,x.confirmedPreferences)));'
-        return json.loads(subprocess.run(["node","-e",js],input=json.dumps(payload),text=True,capture_output=True,check=True,timeout=30).stdout)
+        return json.loads(subprocess.run(["node","-e",js],input=json.dumps(payload),text=True,encoding="utf-8",capture_output=True,check=True,timeout=30).stdout)
     if op=="chat":
         kind="interpretation" if "register" in payload["message"].lower() else "guide_answer"
         return {"ok":True,"kind":kind}
@@ -58,7 +59,7 @@ def run(mock_ai=False,firebase_only=False):
         verify(c.post("/api/profile",json={}),"Unauthenticated gateway denied",401)
         email,password,a=create()
         post("Authenticated profile","/api/profile",{},a)
-        record=json.loads((s.ROOT.parent/"assets"/"demo_snapshot.json").read_text())
+        record=json.loads((s.ROOT.parent/"assets"/"demo_snapshot.json").read_text(encoding='utf-8'))
         attempts=record["attempts"]
         post("Confirm and persist study plan","/api/plan/confirm",{"reviewed":True,"attempts":attempts,"reportedGpa":str(record["gpa"]),"reportedCredits":str(record["completedCredits"])},a)
         b=auth_api("signInWithPassword",{"email":email,"password":password,"returnSecureToken":True})
