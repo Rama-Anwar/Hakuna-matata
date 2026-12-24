@@ -15,7 +15,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Open http://127.0.0.1:8000 in Chrome. The `dist` folder contains the already-compiled Flutter web application, so no Flutter install is required for the website. The first screen is the login page. Choose Create account or sign in with your email/password, then use Settings to select your actual dataset. Signing out returns to the login page. The local server must stay running. On macOS/Linux use `python3 -m venv .venv`, `.venv/bin/python` in place of the Windows Python path.
+Open http://127.0.0.1:8000/masar-start in Chrome. This fresh entry avoids outdated service-worker caches from earlier versions. The `dist` folder contains the already-compiled Flutter web application, so no Flutter install is required for the website. The first screen is the login page. Choose Create account or sign in with your email/password, then use Settings to select your actual dataset. Signing out returns to the login page. The local server must stay running. On macOS/Linux use `python3 -m venv .venv`, `.venv/bin/python` in place of the Windows Python path.
 
 ## Connect the existing n8n internal webhooks
 The two workflow endpoints are:

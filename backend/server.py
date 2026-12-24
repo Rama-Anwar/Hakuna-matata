@@ -8,7 +8,7 @@ from cryptography import x509
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from backend.web_entry import mount_website
 from fastapi.middleware.cors import CORSMiddleware
 
 ROOT=Path(__file__).resolve().parent
@@ -253,4 +253,4 @@ def advisor(p:dict,user=Depends(auth)):
     k=dataset(p);s,v=read(user,k)
     if not s.get('saved'):fail(400,'Save a schedule first.')
     s['advisorRequested']=True;write(user,k,s,v);return {'advisorRequested':True,'message':'Review draft saved privately; no advisor contacted.'}
-app.mount('/',StaticFiles(directory=ROOT.parent/'dist',html=True),name='website')
+mount_website(app, ROOT.parent / 'dist')
