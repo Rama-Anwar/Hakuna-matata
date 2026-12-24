@@ -116,13 +116,10 @@ def compute(k,attempts):
     for a in attempts:
         if not isinstance(a,dict) or a.get('code') not in codes or a.get('grade') not in GRADES:fail(400,'Resolve all course codes and grades before confirming.')
         code,g=a['code'],a['grade'];clean.append({'code':code,'grade':g});latest[code]=g
-    # Repeated courses and administrative statuses require reconciliation; GPA-base only when unambiguous.
-    if len(latest)!=len(clean) or any(g in {'EX','P'} for g in latest.values()):
-        fail(400,'Repeated, exempt or pass-only attempts need official reconciliation; in-progress, withdrawn and incomplete courses do not count toward GPA or completed credits.')
+    # Latest reviewed attempt per course; official totals reconcile administrative statuses.
     hours=sum(codes[c] for c,g in latest.items() if g in POINTS)
     points=sum(codes[c]*POINTS[g] for c,g in latest.items() if g in POINTS)
-    if not hours:fail(400,'No GPA-counted credits found.')
-    return {'confirmed':True,'attempts':clean,'gpa':round(points/hours,2),'gpaQualityPoints':round(points,2),'gpaCountedCredits':hours,'completedCredits':sum(codes[c] for c,g in latest.items() if g in POINTS and POINTS[g]>=1),'saved':[]}
+    return {'confirmed':True,'attempts':clean,'gpa':round(points/hours,2) if hours else None,'gpaQualityPoints':round(points,2),'gpaCountedCredits':hours,'completedCredits':sum(codes[c] for c,g in latest.items() if g in POINTS and POINTS[g]>=1),'saved':[]}
 def n8n(endpoint,payload,timeout=75):
     if not KEY:fail(503,'Set MASAR_N8N_KEY in backend/.env to match the existing n8n Header Auth credential.')
     try:
@@ -151,10 +148,14 @@ def confirm(p:dict,user=Depends(auth)):
     k=dataset(p,user)
     if p.get('reviewed') is not True: fail(400,'Explicitly confirm the reviewed plan.')
     s,v=read(user,k);new=compute(k,p.get('attempts'))
-    # Printed totals required for reconciliation, no invented GPA.
+    # Student-reviewed printed totals are authoritative; do not invent GPA-base credits.
     try:
-        if abs(float(p['reportedGpa'])-new['gpa'])>0.02 or int(p['reportedCredits'])!=new['completedCredits']:fail(400,'Calculated GPA/credits differ from your official report. Correct the course attempts before confirming.')
-    except (KeyError,ValueError,TypeError):fail(400,'Enter the GPA and completed credits printed on your official plan.')
+        gpa=float(p['reportedGpa']); credits=int(p['reportedCredits'])
+        if not 0 <= gpa <= 4 or not 0 <= credits <= 500 or float(p['reportedCredits']) != credits: raise ValueError()
+    except (KeyError,ValueError,TypeError,OverflowError):fail(400,'Enter the GPA and completed credits printed on your official plan.')
+    if new['gpa'] is None or abs(gpa-new['gpa'])>0.02 or credits!=new['completedCredits']:
+        new['gpaCountedCredits']=None; new['gpaQualityPoints']=None
+    new['gpa']=gpa; new['completedCredits']=credits
     write(user,k,new,v);return {'snapshot':snapshot(k,new),'saved':[]}
 @app.post('/api/plan/delete')
 def delete(p:dict,user=Depends(auth)):
