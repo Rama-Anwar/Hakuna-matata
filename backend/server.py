@@ -20,6 +20,7 @@ KEY=os.getenv('MASAR_N8N_KEY','')
 SECRET=os.getenv('MASAR_STATE_SECRET','')
 DB=f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
 DATA={k:json.loads((ROOT/'data'/f'{k}.json').read_text(encoding='utf-8')) for k in ['primary','alternate']}
+DATA={k:admin_data.repair_dataset(v) for k,v in DATA.items()}
 BASE_DATA=DATA.copy()
 POINTS={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0}
 GRADES=set(POINTS)|{'W','I','P','IP','EX'}
@@ -54,7 +55,7 @@ def dataset(p,user):
         try:
             value=json.loads(r.json()['fields']['payload']['stringValue'])
             if not isinstance(value,dict) or not isinstance(value['courses'],list) or not isinstance(value['sections'],list) or not isinstance(value['term'],str): raise ValueError()
-            DATA[k]=value
+            DATA[k]=admin_data.repair_dataset(value)
         except (KeyError,TypeError,ValueError): fail(503,'Published academic data is invalid. Ask an admin to re-upload.')
     elif r.status_code in (403,404): DATA[k]=BASE_DATA[k]
     else: fail(503,'Could not load the published academic dataset.')
