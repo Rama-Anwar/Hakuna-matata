@@ -6,6 +6,25 @@ import re
 
 DAYS = set('Sun Mon Tue Wed Thu Fri Sat'.split())
 
+def repair_name(value):
+    """Recover Arabic UTF-8 text previously decoded as Latin-1 or Windows-1252."""
+    for _ in range(2):
+        if not re.search(r'[\u00d8\u00d9]', value): break
+        try:
+            raw = bytes(ord(c) if ord(c) <= 255 else c.encode('cp1252')[0] for c in value)
+            fixed = raw.decode('utf-8')
+        except (UnicodeError, ValueError):
+            break
+        if not re.search(r'[\u0600-\u06ff]', fixed): break
+        value = fixed
+    return value
+
+def repair_dataset(data):
+    return {**data, 'courses': [
+        {**c, 'name': repair_name(c['name'])} if isinstance(c.get('name'), str) else c
+        for c in data['courses']
+    ]}
+
 def records(encoded, required):
     try:
         raw = base64.b64decode(encoded, validate=True)
@@ -46,7 +65,7 @@ def catalog(encoded):
         code=r['code']
         if not re.fullmatch(r'\d+',code) or code in seen or not r['name']: raise ValueError(f'Invalid or duplicate catalog course: {code}.')
         seen.add(code)
-        result.append(dict(code=code,name=r['name'],credits=integer(r['credits'],'credits',0,30),difficulty=integer(r['difficulty'],'difficulty',1,5),prerequisites=dependencies(r['prerequisites']),corequisites=dependencies(r.get('corequisites','')),category=r.get('category') or None))
+        result.append(dict(code=code,name=repair_name(r['name']),credits=integer(r['credits'],'credits',0,30),difficulty=integer(r['difficulty'],'difficulty',1,5),prerequisites=dependencies(r['prerequisites']),corequisites=dependencies(r.get('corequisites','')),category=r.get('category') or None))
     missing={x for c in result for x in c['prerequisites']+c['corequisites'] if x not in seen and not re.fullmatch(r'\d+CH',x)}
     if missing: raise ValueError('Missing catalog dependencies: '+', '.join(sorted(missing)[:10]))
     return result
