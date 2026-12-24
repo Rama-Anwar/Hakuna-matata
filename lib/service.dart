@@ -43,11 +43,30 @@ Future<void> refresh() async {
           }),
         )
         .timeout(const Duration(seconds: 20));
-    final json = obj(jsonDecode(utf8.decode(res.bodyBytes)));
-    if (res.statusCode != 200)
-      throw Exception(
-        'Sign-in failed. Check your credentials and configuration.',
-      );
+    J json;
+    try {
+      json = obj(jsonDecode(utf8.decode(res.bodyBytes)));
+    } on FormatException {
+      throw Exception('Firebase returned an invalid response. Check your internet connection and Firebase configuration.');
+    }
+    if (res.statusCode != 200) {
+      final firebaseCode = obj(json['error'])['message']?.toString() ?? 'UNKNOWN_ERROR';
+      final message = switch (firebaseCode) {
+        'EMAIL_NOT_FOUND' || 'INVALID_PASSWORD' || 'INVALID_LOGIN_CREDENTIALS' =>
+          'The email or password is incorrect. If you are a new student, choose Create account first.',
+        'USER_DISABLED' => 'This account has been disabled. Contact the administrator.',
+        'OPERATION_NOT_ALLOWED' =>
+          'Email/password sign-in is disabled. In Firebase Console, open Authentication → Sign-in method and enable Email/Password.',
+        'TOO_MANY_ATTEMPTS_TRY_LATER' =>
+          'Firebase temporarily blocked sign-in attempts. Wait a little and try again.',
+        'API_KEY_INVALID' || 'INVALID_API_KEY' =>
+          'The Firebase web API key is invalid. Check the Firebase project configuration.',
+        'WEAK_PASSWORD' => 'Choose a stronger password with at least 6 characters.',
+        'EMAIL_EXISTS' => 'This email already has an account. Switch to Sign in instead.',
+        _ => 'Firebase sign-in failed ($firebaseCode). Check the Firebase Authentication settings.',
+      };
+      throw Exception(message);
+    }
     token = json['idToken'] as String?;
     refreshToken=json['refreshToken'] as String?;
     expires=DateTime.now().add(const Duration(minutes:55));
