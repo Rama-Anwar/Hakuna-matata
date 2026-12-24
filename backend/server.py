@@ -246,6 +246,18 @@ def agent(p:dict,user=Depends(auth)):
         if op=='what_if' and scenario not in {'fail','pass','postpone'}:fail(400,'Invalid scenario.')
         if op=='gpa_simulation' and grade not in POINTS:fail(400,'Invalid grade.')
         payload['message']=f'What happens if I {scenario} course {code}?' if op=='what_if' else f'Project GPA with grade {grade} in course {code}'
+    if op=='gpa_simulation':
+        # Run deterministic GPA arithmetic locally, including reviewed records
+        # whose exact GPA denominator is unavailable.
+        estimated=snap['gpaCountedCredits'] is None or snap['gpaQualityPoints'] is None
+        if estimated:
+            hours=snap['completedCredits']
+            if not hours or snap['gpa'] is None: fail(400,'Enter official GPA and credits before projecting.')
+            snap={**snap,'gpaCountedCredits':hours,'gpaQualityPoints':snap['gpa']*hours}
+        result=engine({'op':op,'snapshot':snap,'code':code,'grade':grade})
+        if result.get('ok') and estimated:
+            result.update(estimatedBase=True,note='Approximate projection: uses official completed credits as a proxy for GPA-counted credits and rounded official GPA. Actual GPA may differ.')
+        return result
     result=n8n('masar-agent',payload)
     if result.get('ok') and op=='generate_schedule':
         result=engine({'op':'validate','snapshot':snap,'preferences':pref,'result':result})
