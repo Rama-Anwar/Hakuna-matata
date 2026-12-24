@@ -289,16 +289,29 @@ def advisor(p:dict,user=Depends(auth)):
 
 @app.post('/api/advisor/status')
 def advisor_status(p:dict,user=Depends(auth)):
-    k=dataset(p,user)
+    # No catalog fetch is needed for this optional, UID-scoped read.
+    k=p.get('dataset','primary')
+    if not isinstance(k,str) or k not in BASE_DATA:fail(400,'Unknown dataset.')
     request_id=f"{user[0]}_{k}"
-    r=fs(user,'GET',f'masar_advisor_requests/{request_id}')
+    def unavailable(message):
+        # Older web builds request this endpoint at login. Return an explicit
+        # unavailable status (never pretend a failed read is empty or approved).
+        return {'available':False,'status':'unavailable','message':message}
+    try:
+        r=fs(user,'GET',f'masar_advisor_requests/{request_id}')
+    except HTTPException as exc:
+        if exc.status_code==502:return unavailable('Advisor feedback is temporarily unavailable. Try again later.')
+        raise
     if r.status_code==404:return {}
-    if r.status_code==403:fail(503,'Could not load advisor feedback. Publish the latest Masar Firestore security rules and retry.')
-    if r.status_code!=200:fail(503,'Could not load advisor feedback. Try again later.')
+    if r.status_code==403:return unavailable('Advisor feedback is temporarily unavailable. Publish the latest Masar Firestore security rules and retry.')
+    if r.status_code!=200:return unavailable('Advisor feedback is temporarily unavailable. Try again later.')
     fields=r.json().get('fields',{})
     if fields.get('ownerUid',{}).get('stringValue')!=user[0]:fail(403,'Not your advisor request.')
-    try:return json.loads(fields['payload']['stringValue'])
-    except (KeyError,TypeError,ValueError):fail(503,'Advisor feedback is invalid.')
+    try:
+        item=json.loads(fields['payload']['stringValue'])
+        if not isinstance(item,dict):raise ValueError()
+        return item
+    except (KeyError,TypeError,ValueError):return unavailable('Advisor feedback is invalid.')
 
 @app.post('/api/admin/advisor-requests/review')
 def admin_review_advisor_request(p:dict,user=Depends(admin_required)):

@@ -27,9 +27,23 @@ class Gateway(unittest.TestCase):
    return httpx.Response(403 if path.startswith('masar_advisor_requests/') else 404)
   with patch.object(s,'fs',side_effect=fs):
    r=self.client.post('/api/advisor/status',json={})
-   self.assertEqual(r.status_code,503)
+   self.assertEqual(r.status_code,200)
+   self.assertFalse(r.json()['available'])
+   self.assertEqual(r.json()['status'],'unavailable')
+   self.assertNotIn('advisorMessage',r.json())
    self.assertIn('Firestore security rules',r.json()['message'])
    self.assertEqual(self.client.post('/api/profile',json={}).status_code,200)
+ def test_advisor_status_network_failure_is_unavailable(self):
+  with patch.object(s,'fs',side_effect=s.HTTPException(502,'Firestore is unreachable.')):
+   r=self.client.post('/api/advisor/status',json={})
+   self.assertEqual(r.status_code,200)
+   self.assertFalse(r.json()['available'])
+   self.assertEqual(r.json()['status'],'unavailable')
+ def test_advisor_status_rejects_invalid_dataset(self):
+  with patch.object(s,'fs') as fs:
+   r=self.client.post('/api/advisor/status',json={'dataset':'other'})
+   self.assertEqual(r.status_code,400)
+   fs.assert_not_called()
  def test_advisor_status_owner_and_dataset(self):
   for owner,status in [('test-user',200),('other-user',403)]:
    with self.subTest(owner=owner), patch.object(s,'fs') as fs:

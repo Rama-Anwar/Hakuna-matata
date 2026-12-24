@@ -169,7 +169,7 @@ class _WorkspaceState extends State<Workspace> {
       gpa = {};
   List<J> guide = [], draft = [], saved = [], advisorRequests = [];
   J advisorReview = {};
-  bool advisorLoadFailed = false;
+  bool advisorLoadFailed = false, advisorLoaded = false;
   bool isAdmin = false;
   String? catalogBase64, timetableBase64, catalogFile, timetableFile;
   int? catalogRows, timetableRows;
@@ -244,6 +244,10 @@ class _WorkspaceState extends State<Workspace> {
       filter = 'All';
     });
     if (scaffold.currentState?.isDrawerOpen == true) Navigator.pop(context);
+    // Advisor feedback is loaded only after navigation, never by sign-in/profile.
+    if (i == 7 && !isAdmin && !demo && service.connected && !busy) {
+      perform(refreshAdvisorPanel);
+    }
   }
 
   Future<void> perform(Future<void> Function() fn) async {
@@ -561,12 +565,12 @@ class _WorkspaceState extends State<Workspace> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       brand(),
-                      space(32),
+                      space(24),
                       heading(
                         creatingAccount ? t('Create your account', 'أنشئ حسابك') : t('Welcome to Masar', 'أهلاً بك في مسار'),
                         creatingAccount
-                            ? t('Start planning your academic journey.', 'ابدأ التخطيط لمسيرتك الأكاديمية.')
-                            : t('Sign in to access your academic workspace.', 'سجّل الدخول للوصول إلى مساحتك الأكاديمية.'),
+                            ? t('Create a Masar account.', 'أنشئ حساب مسار.')
+                            : t('Sign in with your email and password.', 'سجّل الدخول ببريدك الإلكتروني وكلمة المرور.'),
                       ),
                       space(24),
                       TextFormField(
@@ -625,7 +629,7 @@ class _WorkspaceState extends State<Workspace> {
                       ),
                       space(12),
                       Text(
-                        t('Your academic information is private to your account.', 'معلوماتك الأكاديمية خاصة بحسابك.'),
+                        t('Your academic information stays private.', 'تبقى معلوماتك الأكاديمية خاصة.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 12),
                       ),
@@ -2177,7 +2181,7 @@ class _WorkspaceState extends State<Workspace> {
             ],
             if(!demo) ...[
               space(8),
-              OutlinedButton.icon(onPressed:busy?null:()=>perform(loadAdvisorReview),icon:Icon(Icons.refresh),label:Text(t('Refresh feedback','تحديث الملاحظات'))),
+              OutlinedButton.icon(onPressed:busy?null:()=>perform(refreshAdvisorPanel),icon:Icon(Icons.refresh),label:Text(t('Refresh feedback','تحديث الملاحظات'))),
             ],
             space(18),
             Text(
@@ -2256,22 +2260,33 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> loadAdvisorReview() async {
-    advisorReview={};
+    advisorReview={};advisorLoaded=false;
     try {
-      advisorReview=obj(await service.post('/advisor/status',{}));
-      advisorLoadFailed=false;
+      final result=await service.post('/advisor/status',{});
+      if(result['available']==false) { advisorLoadFailed=true; return; }
+      advisorReview=obj(result);
+      advisorLoadFailed=false;advisorLoaded=true;
     } catch (_) {
       advisorLoadFailed=true;
       rethrow;
     }
   }
 
+  Future<void> refreshAdvisorPanel() async {
+    try {
+      if(isAdmin) { await loadAdvisorRequests(); }
+      else { await loadAdvisorReview(); }
+    } catch (_) {
+      // Only the advisor panel shows this failure. It cannot affect sign-in.
+    }
+  }
+
   Future<void> loadAdvisorRequests() async {
-    advisorRequests=[];
+    advisorRequests=[];advisorLoaded=false;
     try {
       final result=await service.post('/admin/advisor-requests',{});
       advisorRequests=rows(result['requests']);
-      advisorLoadFailed=false;
+      advisorLoadFailed=false;advisorLoaded=true;
     } catch (_) {
       advisorLoadFailed=true;
       rethrow;
@@ -2311,10 +2326,11 @@ class _WorkspaceState extends State<Workspace> {
       card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
           Expanded(child:heading(t('Advisor review requests', 'طلبات مراجعة المرشد'),t('Student-submitted schedules waiting for review.', 'الجداول التي أرسلها الطلبة بانتظار المراجعة.'))),
-          OutlinedButton.icon(onPressed:busy?null:()=>perform(loadAdvisorRequests),icon:Icon(Icons.refresh),label:Text(t('Refresh','تحديث'))),
+          OutlinedButton.icon(onPressed:busy?null:()=>perform(refreshAdvisorPanel),icon:Icon(Icons.refresh),label:Text(t('Refresh','تحديث'))),
         ]),
         space(12),
         if(advisorLoadFailed) Text(t('Advisor review requests are temporarily unavailable. Refresh to try again.', 'طلبات مراجعة المرشد غير متاحة مؤقتاً. حدّث للمحاولة مجدداً.'),style:TextStyle(color:amber))
+        else if(!advisorLoaded) Text(t('Select Refresh to load advisor requests.', 'اختر تحديث لتحميل طلبات المرشد.'),style:TextStyle(color:muted))
         else if(advisorRequests.isEmpty) Text(t('No advisor review requests yet.', 'لا توجد طلبات مراجعة حتى الآن.'),style:TextStyle(color:muted))
         else ...[
           Text(t('${advisorRequests.length} request(s)', '${advisorRequests.length} طلب/طلبات'),style:TextStyle(color:muted)),
@@ -2383,17 +2399,9 @@ class _WorkspaceState extends State<Workspace> {
     isAdmin=record['isAdmin']==true;
     snapshot=obj(record['snapshot']);confirmed=snapshot['confirmed']==true;
     eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;reportedGpa.clear();reportedCredits.clear();
-    // Advisor data is optional. A verified profile must still open the workspace
-    // if the feedback collection is unavailable. Show the error and allow retry.
-    advisorReview={};advisorRequests=[];advisorLoadFailed=false;
-    try {
-      if(isAdmin) { await loadAdvisorRequests(); }
-      else { await loadAdvisorReview(); }
-    } catch (_) {
-      // A lost authentication session is not an optional-data failure.
-      if(!service.connected) rethrow;
-      // The loader records the failure for the advisor panel, not the login form.
-    }
+    // Sign-in requires only Firebase authentication and the authenticated profile.
+    // Never make advisor status/list requests here, even if they might succeed.
+    advisorReview={};advisorRequests=[];advisorLoadFailed=false;advisorLoaded=false;
   }
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2464,6 +2472,7 @@ class _WorkspaceState extends State<Workspace> {
                   advisorReview = {};
                   advisorRequests = [];
                   advisorLoadFailed = false;
+                  advisorLoaded = false;
                   courseChoice = null;
                   expectedGrade = null;
                   search.clear();

@@ -73,6 +73,7 @@ void main() {
     expect(find.text('Welcome to Masar'), findsNothing);
     expect(find.text('Overview'), findsWidgets);
     expect(find.text('Admin'), findsNothing);
+    expect(service.requests, ['/profile']);
     await tester.tap(find.byTooltip('Account settings'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Sign out'));
@@ -98,6 +99,7 @@ void main() {
     expect(find.text('Welcome to Masar'), findsNothing);
     expect(service.connected, true);
     expect(find.text('Overview'), findsWidgets);
+    expect(service.requests, ['/profile']);
     await tester.tap(find.text('Advisor review').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('Advisor feedback is temporarily unavailable'), findsOneWidget);
@@ -142,6 +144,9 @@ void main() {
     expect(find.text('Welcome to Masar'), findsNothing);
     expect(service.connected, true);
     expect(find.text('Admin dashboard'), findsOneWidget);
+    expect(service.requests, ['/profile']);
+    await tester.tap(find.text('Refresh'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Advisor review requests are temporarily unavailable'), findsOneWidget);
   });
 

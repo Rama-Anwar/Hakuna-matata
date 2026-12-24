@@ -11,6 +11,9 @@ if errorlevel 1 (
   echo Flutter SDK is required to build the latest interface. Install Flutter and add it to PATH.
   goto error
 )
+echo Rebuilding Masar from the current source code...
+call flutter clean
+if errorlevel 1 goto error
 call flutter pub get
 if errorlevel 1 goto error
 call flutter build web --release --output dist
