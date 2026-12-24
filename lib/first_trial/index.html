@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مستشار التسجيل الذكي</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap');
+:root{--bg:#f7f5fc;--card:#fff;--ink:#2e1a52;--muted:#685d80;--line:#ddd5ee;--accent:#6d3fc4;--mark:#c9b2ff;--soft:#efe9fb;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+header{background:var(--ink);color:#fff;padding:28px max(16px,calc(50% - 500px)) 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+h1{margin:0;font-size:1.9rem}
+h1::after{content:"";display:block;width:64%;height:6px;background:var(--mark);border-radius:3px}
+nav{order:3;width:100%;display:flex;gap:4px;overflow-x:auto;min-height:20px}
+nav button{background:none;border-radius:12px 12px 0 0;padding:10px 20px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1032px;margin:auto;padding:24px 16px 60px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 24px;background:var(--accent);color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+input,textarea,select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:110px;margin-bottom:10px}
+#login:has(input){order:2;width:min(380px,100%);margin:24px auto 40px;background:var(--card);color:var(--ink);padding:24px;border-radius:16px;display:grid;gap:12px}
+section{display:none}section.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 16px;overflow-x:auto}
+input[type=file]{width:100%;border:2px dashed var(--accent);background:var(--soft);padding:28px 16px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}
+th{background:var(--soft)}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.bad{color:var(--bad);font-weight:600}#msg:not(:empty){background:#fdecea;border-radius:10px;padding:10px 16px;margin-bottom:16px}
+.muted{color:var(--muted);font-size:.88em}
+.chip{display:inline-block;background:var(--mark);border-radius:20px;padding:3px 14px;margin:3px}
+.chip.pref{background:none;border:2px dashed var(--accent)}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.day{background:var(--bg);border-radius:10px;border-top:5px solid var(--ink);padding:8px;min-height:150px;font-weight:700;text-align:center}
+.lec{background:var(--soft);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px;margin-top:8px;font-size:.84rem;font-weight:400;text-align:start}
+blockquote{background:#f4efff;border-inline-start:5px solid var(--mark);margin:12px 0 0;padding:12px 16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.stats .box{margin:0;border-top:5px solid var(--accent)}.stats b{display:block;font-size:2rem}
+#chat{position:fixed;left:16px;bottom:16px;z-index:5}#chatPanel{width:min(340px,calc(100vw - 32px));background:var(--card);border:2px solid var(--accent);border-radius:16px;padding:12px;margin-bottom:8px}
+#chatLog{height:260px;overflow-y:auto}#chatLog p{background:var(--soft);border-radius:12px;padding:8px 12px;margin:6px 0 6px 30px}#chatLog p.me{background:var(--accent);color:#fff;margin:6px 30px 6px 0}
+#chatForm{display:flex;gap:6px}#chatText{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<header>
+<h1>مستشار التسجيل الذكي</h1>
+<div id="login"><input id="user" placeholder="اسم المستخدم" aria-label="اسم المستخدم"> <input id="pass" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور"> <button id="loginBtn">دخول</button></div>
+<nav id="tabs"></nav>
+</header>
+<main>
+<div id="msg" class="bad" role="alert"></div>
+<section id="dash"><div class="stats" id="stats"></div></section>
+<section id="plan">
+  <div class="box"><p>ارفع خطتك الدراسية (PDF أو صورة)</p><input type="file" id="planFile" accept=".pdf,image/*"> <button id="planBtn">قراءة الخطة</button></div>
+  <div id="planOut"></div>
+</section>
+<section id="elig"><button id="eligBtn">اعرض المواد المتاحة</button><div id="eligOut"></div></section>
+<section id="sched">
+  <div class="box"><p><label>عدد الساعات <input type="number" id="fHours" min="12" max="18" value="15"></label></p>
+  <p>أيام بدك إياها فاضية: <span id="fDays"></span></p><textarea id="req" rows="3" aria-label="طلبك" placeholder="تفاصيل إضافية (اختياري)"></textarea><button id="schedBtn">ابنِ جدولي</button></div>
+  <div id="schedOut"></div>
+</section>
+<section id="ask">
+  <div class="box"><input id="q" size="40" aria-label="سؤالك" placeholder="اسأل عن تعليمات التسجيل"> <button id="askBtn">اسأل</button></div>
+  <div id="askOut"></div>
+</section>
+<section id="whatif">
+  <div class="box"><p>شو بصير بخطتي لو رسبت أو أجلت مادة؟</p><input id="wCode" placeholder="رمز المادة" aria-label="رمز المادة"> <select id="wType" aria-label="الحالة"><option value="fail">رسبت فيها</option><option value="postpone">أجلتها</option></select> <button id="whatBtn">اعرض التأثير</button></div>
+  <div id="whatOut"></div>
+</section>
+<section id="review">
+  <div class="box"><p>مراجعة المرشد اختيارية، والموافقة مطلوبة فقط فوق 18 ساعة.</p><button id="statusBtn">حدّث حالة طلبي</button><div id="statusOut"></div></div>
+</section>
+<section id="advisor"><button id="listBtn">اعرض طلبات المراجعة</button><div id="listOut"></div></section>
+<section id="admin">
+  <div class="box"><p><select id="kind" aria-label="نوع الملف"><option value="catalog">دليل المواد (catalog)</option><option value="timetable">جريدة المواد (الشعب والمواعيد)</option><option value="studyplan">الخطة الدراسية</option></select></p><input type="file" id="adminFile" accept=".csv"> <button id="adminBtn">رفع الملف</button><p id="adminOut"></p></div>
+  <button id="dataBtn">اعرض البيانات المرفوعة</button> <input id="filter" placeholder="ابحث بالاسم أو الرمز" aria-label="بحث"><div id="dataOut"></div>
+</section>
+</main>
+<div id="chat" hidden>
+  <div id="chatPanel" hidden><div id="chatLog" aria-live="polite"><p>أهلاً! اسألني عن تعليمات التسجيل.</p></div>
+  <form id="chatForm"><input id="chatText" aria-label="رسالتك" placeholder="اكتب سؤالك" autocomplete="off"><button>إرسال</button></form></div>
+  <button id="chatBtn">💬 المساعد</button>
+</div>
+<script src="mock.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(path,body){
+  if(window.MOCK) return window.MOCK(path,body);
+  const form=body instanceof FormData;
+  const r=await fetch('/api'+path,{method:body?'POST':'GET',credentials:'same-origin',
+    headers:body&&!form?{'Content-Type':'application/json'}:{},body:form?body:body&&JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'صار خطأ بالسيرفر ('+r.status+')');
+  return d;
+}
+function on(id,fn){$(id).onclick=async e=>{const b=e.target;b.disabled=true;$('msg').textContent='';
+  try{await fn()}catch(x){$('msg').textContent=x.message}b.disabled=false}}
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+  [...$('tabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id))}
+function file(id){const f=$(id).files[0];if(!f)throw new Error('اختر ملف أولاً');const d=new FormData();d.append('file',f);return d}
+
+on('loginBtn',async()=>{
+  const {role}=await api('/login',{username:$('user').value,password:$('pass').value});
+  const tabs=role==='admin'?[['admin','رفع البيانات']]:role==='advisor'?[['advisor','طلبات المراجعة']]:[['dash','لوحة التحكم'],['plan','خطتي'],['elig','شو بقدر آخذ؟'],['sched','ابنِ جدولي'],['ask','اسأل الدليل'],['whatif','ماذا لو؟'],['review','مراجعة المرشد']];
+  $('tabs').innerHTML=tabs.map(([t,n])=>`<button data-t="${t}">${n}</button>`).join('');
+  [...$('tabs').children].forEach(b=>b.onclick=()=>show(b.dataset.t));
+  $('login').innerHTML='<button onclick="logout()">خروج</button>';
+  show(tabs[0][0]);
+  $('chat').hidden=role!=='student';
+  if(role==='student') await dashboard();
+});
+async function logout(){await api('/logout',{});location.reload()}
+
+on('adminBtn',async()=>{const d=file('adminFile');d.append('kind',$('kind').value);
+  $('adminOut').textContent=(await api('/admin/upload',d)).message});
+
+on('planBtn',async()=>{
+  const p=await api('/plan',file('planFile'));
+  $('planOut').innerHTML=`<div class="box"><p>المعدل: <b>${esc(p.gpa)}</b>، الساعات المنجزة: <b>${esc(p.hours)}</b></p>
+  <table><tr><th>الرمز</th><th>المادة</th><th>العلامة</th></tr>${p.courses.map(c=>`<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.grade)}</td></tr>`).join('')}</table>
+  ${p.questions.map(q=>`<p><label>${esc(q.text)} <input data-q="${esc(q.id)}"></label></p>`).join('')}
+  <button id="confirmBtn">تأكيد الخطة</button></div>`;
+  on('confirmBtn',async()=>{
+    const answers={};
+    for(const i of document.querySelectorAll('[data-q]')){if(!i.value.trim())throw new Error('جاوب على كل الأسئلة قبل التأكيد');answers[i.dataset.q]=i.value.trim()}
+    await api('/plan/confirm',{planId:p.planId,answers});
+    $('planOut').innerHTML='<div class="box">تم تأكيد خطتك.</div>';
+  });
+});
+
+on('eligBtn',async()=>{const {courses}=await api('/eligibility');
+  $('eligOut').innerHTML=`<div class="box"><table>${courses.map(c=>`<tr><td>${c.allowed?'✅ مسموحة':'⛔ غير مسموحة'}</td><td>${esc(c.code)} ${esc(c.name)}</td><td>${esc(c.reason)}<div class="muted">${esc(c.source)}</div></td></tr>`).join('')}</table></div>`});
+
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','السبت'];
+function week(secs){
+  const card=s=>`<div class="lec"><b>${esc(s.name)}</b><br>${esc(s.code)} شعبة ${esc(s.section)}<br><bdi>${s.start?esc(s.start)+' - '+esc(s.end):'بدون وقت'}</bdi> ${esc(s.room)}</div>`;
+  const none=secs.filter(s=>!s.days.length);
+  return `<div class="week">${DAYS.slice(0,secs.some(s=>s.days.includes(5))?6:5).map((d,i)=>`<div class="day">${d}${secs.filter(s=>s.days.includes(i)).sort((a,b)=>a.start.localeCompare(b.start)).map(card).join('')}</div>`).join('')}</div>${none.map(card).join('')}`;
+}
+on('schedBtn',async()=>{
+  const r=await api('/schedules',{text:details()});
+  $('schedOut').innerHTML=`<div class="box">هيك فهمت طلبك: ${r.understood.map(u=>`<span class="chip ${u.type==='preference'?'pref':''}">${u.type==='preference'?'تفضيل':'شرط'}: ${esc(u.text)}</span>`).join('')}
+  ${r.notes.map(n=>`<p class="bad">${esc(n)}</p>`).join('')}</div>`+
+  r.schedules.slice(0,3).map((s,i)=>`<div class="box"><h3>الجدول ${i+1}، ${esc(s.hours)} ساعة</h3>${week(s.sections)}
+  <ul>${s.reasons.map(x=>`<li>${esc(x.text)} <span class="muted">(${esc(x.source)})</span></li>`).join('')}</ul><button data-send="${i}">أرسل للمرشد للمراجعة</button></div>`).join('');
+  document.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+    try{await api('/review',{index:+b.dataset.send});b.textContent='تم الإرسال'}catch(x){$('msg').textContent=x.message;b.disabled=false}});
+});
+
+on('askBtn',async()=>{const a=await api('/ask',{question:$('q').value});
+  $('askOut').innerHTML=`<div class="box">${esc(a.answer)}${a.quote?`<blockquote>${esc(a.quote)}<div class="muted">${esc(a.source)}</div></blockquote>`:''}</div>`});
+on('whatBtn',async()=>{const r=await api('/whatif',{code:$('wCode').value,type:$('wType').value});
+  $('whatOut').innerHTML=`<div class="box"><ul>${r.effects.map(e=>`<li>${esc(e.text)} <span class="muted">${esc(e.source)}</span></li>`).join('')}</ul></div>`});
+on('statusBtn',async()=>{const r=await api('/review/status');$('statusOut').innerHTML=`<p><span class="chip">${esc(r.status)}</span> ${esc(r.note)}</p>`});
+on('listBtn',async()=>{const {requests}=await api('/advisor/requests');
+  $('listOut').innerHTML=requests.map(q=>`<div class="box"><h3>طالب (مجهول الهوية)، طلب ${esc(q.id)}، ${esc(q.schedule.hours)} ساعة</h3>
+  <p>${q.understood.map(u=>`<span class="chip">${esc(u.text)}</span>`).join('')}</p><p>المواد: ${q.schedule.sections.map(s=>esc(s.name)).join('، ')}</p>${week(q.schedule.sections)}
+  <p><input data-note="${esc(q.id)}" placeholder="ملاحظة للطالب" aria-label="ملاحظة"> <button data-id="${esc(q.id)}" data-ok="1">الجدول مناسب</button> <button data-id="${esc(q.id)}" data-ok="">أقترح تعديل</button></p></div>`).join('')||'<div class="box">ما في طلبات حالياً.</div>';
+  $('listOut').querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{
+    try{await api('/advisor/decide',{id:b.dataset.id,approve:!!b.dataset.ok,note:b.parentElement.querySelector('input').value});b.parentElement.textContent='تم حفظ القرار'}catch(x){$('msg').textContent=x.message}});
+});
+async function dashboard(){const d=await api('/dashboard');
+  $('stats').innerHTML=d.cards.map(c=>`<div class="box">${esc(c.label)}<b>${esc(c.value)}</b></div>`).join('')}
+document.addEventListener('click',e=>{if(e.target.dataset.t==='dash')dashboard().catch(x=>$('msg').textContent=x.message)});
+$('chatBtn').onclick=()=>{$('chatPanel').hidden=!$('chatPanel').hidden};
+function say(text,me){const p=document.createElement('p');p.textContent=text;if(me)p.className='me';$('chatLog').append(p);$('chatLog').scrollTop=1e9}
+$('chatForm').onsubmit=async e=>{e.preventDefault();const q=$('chatText').value.trim();if(!q)return;$('chatText').value='';say(q,true);
+  try{const a=await api('/ask',{question:q});say([a.answer,a.quote&&'«'+a.quote+'»',a.source].filter(Boolean).join(' '))}catch(x){say(x.message)}};
+$('fDays').innerHTML=DAYS.slice(0,5).map(d=>`<label>${d} <select data-day="${d}"><option value="">عادي</option><option value="must">لازم فاضي</option><option value="soft">إذا بتقدر</option></select></label> `).join('');
+function details(){const t=[$('fHours').value+' ساعة'];
+  document.querySelectorAll('[data-day]').forEach(s=>{if(s.value)t.push(s.dataset.day+' فاضي'+(s.value==='soft'?' إذا بتقدر':''))});
+  return t.concat($('req').value).join('، ')}
+let data;
+function drawData(){if(!data)return;const f=$('filter').value.trim();
+  const tbl=(title,head,rows)=>{const m=rows.filter(r=>r.join(' ').includes(f));return `<div class="box"><h3>${title} (${m.length})</h3><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${m.slice(0,100).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`};
+  $('dataOut').innerHTML=tbl('دليل المواد',['الرمز','المادة','الساعات','المتطلب','الصعوبة'],data.catalog)+
+    tbl('جريدة المواد',['الرمز','المادة','الشعبة','الأيام','من','إلى','القاعة'],data.timetable.map(r=>[r[0],r[1],r[2],r[3].map(i=>DAYS[i]).join('، '),r[4],r[5],r[6]]))}
+on('dataBtn',async()=>{data=await api('/admin/data');drawData()});
+$('filter').oninput=drawData;
+</script>
+</body>
+</html>
