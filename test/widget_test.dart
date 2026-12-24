@@ -8,6 +8,7 @@ import 'package:registration_advisor/service.dart';
 class FakeService extends MasarService {
   bool? created;
   bool admin = false;
+  bool failAdvisorStatus = false, failAdvisorRequests = false, failProfile = false;
   @override
   Future<J> signIn(String email, String password, {bool create = false}) async {
     created = create;
@@ -18,6 +19,15 @@ class FakeService extends MasarService {
   @override
   Future<J> post(String path, J payload) async {
     requests.add(path);
+    if(path=='/profile' && failProfile) throw Exception('Could not load profile.');
+    if(path=='/advisor/status') {
+      if(failAdvisorStatus) throw Exception('Could not load advisor feedback.');
+      return {};
+    }
+    if(path=='/admin/advisor-requests') {
+      if(failAdvisorRequests) throw Exception('Could not load advisor review requests.');
+      return {'requests':[]};
+    }
     if(path=='/admin/validate') return {'rows':1};
     if(path=='/admin/save') return {'courses':1,'sections':1,'skipped':0};
     if(path=='/plan/extract') return {'dataset':'alternate','rows':[{'code':'7701011101','grade':'B+','sourceGrade':'B+'}],'message':'Report imported'};
@@ -71,6 +81,68 @@ void main() {
     expect(find.text('Welcome to Masar'), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
     expect(service.connected, false);
+  });
+
+  testWidgets('Advisor feedback failure does not block student sign-in and can be retried', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = FakeService()..failAdvisorStatus=true;
+    await tester.pumpWidget(MasarApp(service:service));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'student@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'pass1234');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Masar'), findsNothing);
+    expect(service.connected, true);
+    expect(find.text('Overview'), findsWidgets);
+    await tester.tap(find.text('Advisor review').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Advisor feedback is temporarily unavailable'), findsOneWidget);
+    service.failAdvisorStatus=false;
+    await tester.ensureVisible(find.text('Refresh feedback'));
+    await tester.tap(find.text('Refresh feedback'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Advisor feedback is temporarily unavailable'), findsNothing);
+    expect(service.requests.where((path)=>path=='/advisor/status').length,2);
+  });
+
+  testWidgets('A profile failure still blocks sign-in', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = FakeService()..failProfile=true;
+    await tester.pumpWidget(MasarApp(service:service));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'student@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'pass1234');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Masar'), findsOneWidget);
+    expect(find.text('Could not load profile.'), findsOneWidget);
+    expect(service.connected, false);
+    expect(service.requests, isNot(contains('/advisor/status')));
+  });
+
+  testWidgets('Advisor request list failure does not block admin sign-in', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = FakeService()..admin=true..failAdvisorRequests=true;
+    await tester.pumpWidget(MasarApp(service:service));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'admin@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'pass1234');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Masar'), findsNothing);
+    expect(service.connected, true);
+    expect(find.text('Admin dashboard'), findsOneWidget);
+    expect(find.textContaining('Advisor review requests are temporarily unavailable'), findsOneWidget);
   });
 
   testWidgets('Account creation fits a phone display', (tester) async {

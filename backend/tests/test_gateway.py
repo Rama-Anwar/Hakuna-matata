@@ -18,6 +18,32 @@ class Gateway(unittest.TestCase):
   s.app.dependency_overrides.clear()
  def confirm(self):
   return self.client.post('/api/plan/confirm',json={'reviewed':True,'attempts':[{'code':'1910011100','grade':'B'}],'reportedGpa':'3','reportedCredits':'3'})
+ def test_advisor_status_missing_request(self):
+  r=self.client.post('/api/advisor/status',json={})
+  self.assertEqual(r.status_code,200)
+  self.assertEqual(r.json(),{})
+ def test_advisor_status_permission_failure_is_not_empty(self):
+  def fs(user,method,path,**kwargs):
+   return httpx.Response(403 if path.startswith('masar_advisor_requests/') else 404)
+  with patch.object(s,'fs',side_effect=fs):
+   r=self.client.post('/api/advisor/status',json={})
+   self.assertEqual(r.status_code,503)
+   self.assertIn('Firestore security rules',r.json()['message'])
+   self.assertEqual(self.client.post('/api/profile',json={}).status_code,200)
+ def test_advisor_status_owner_and_dataset(self):
+  for owner,status in [('test-user',200),('other-user',403)]:
+   with self.subTest(owner=owner), patch.object(s,'fs') as fs:
+    def response(user,method,path,**kwargs):
+     if path.startswith('masar_catalogs/'):return httpx.Response(404)
+     self.assertEqual(path,'masar_advisor_requests/test-user_alternate')
+     return httpx.Response(200,json={'fields':{'ownerUid':{'stringValue':owner},'payload':{'stringValue':json.dumps({'status':'approved','advisorMessage':'Looks good'})}}})
+    fs.side_effect=response
+    r=self.client.post('/api/advisor/status',json={'dataset':'alternate','uid':'other-user'})
+    self.assertEqual(r.status_code,status)
+    if status==200:self.assertEqual(r.json()['advisorMessage'],'Looks good')
+ def test_advisor_status_requires_auth(self):
+  s.app.dependency_overrides.clear()
+  self.assertEqual(self.client.post('/api/advisor/status',json={}).status_code,401)
  def test_config(self):self.assertEqual(self.client.get('/api/config').json()['firebaseProjectId'],'hakuna-matata-b7a27')
  def test_profile_empty(self):self.assertFalse(self.client.post('/api/profile',json={}).json()['snapshot']['confirmed'])
  def test_confirm_persist(self):

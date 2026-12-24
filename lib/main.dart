@@ -169,6 +169,7 @@ class _WorkspaceState extends State<Workspace> {
       gpa = {};
   List<J> guide = [], draft = [], saved = [], advisorRequests = [];
   J advisorReview = {};
+  bool advisorLoadFailed = false;
   bool isAdmin = false;
   String? catalogBase64, timetableBase64, catalogFile, timetableFile;
   int? catalogRows, timetableRows;
@@ -2161,7 +2162,10 @@ class _WorkspaceState extends State<Workspace> {
                 ),
               ],
             ),
-            if(advisorReview.isNotEmpty) ...[
+            if(advisorLoadFailed) ...[
+              space(12),
+              Text(t('Advisor feedback is temporarily unavailable. Refresh to try again.', 'ملاحظات المرشد غير متاحة مؤقتاً. حدّث للمحاولة مجدداً.'), style:TextStyle(color:amber)),
+            ] else if(advisorReview.isNotEmpty) ...[
               space(12),
               pill(t('Status: ${advisorReview['status'] ?? 'pending'}', 'الحالة: ${advisorReview['status'] ?? 'قيد المراجعة'}'), color: advisorReview['status']=='approved' ? green : amber),
               if((advisorReview['advisorMessage'] ?? '').toString().trim().isNotEmpty) ...[
@@ -2170,6 +2174,10 @@ class _WorkspaceState extends State<Workspace> {
                 space(4),
                 Text('${advisorReview['advisorMessage']}'),
               ],
+            ],
+            if(!demo) ...[
+              space(8),
+              OutlinedButton.icon(onPressed:busy?null:()=>perform(loadAdvisorReview),icon:Icon(Icons.refresh),label:Text(t('Refresh feedback','تحديث الملاحظات'))),
             ],
             space(18),
             Text(
@@ -2247,9 +2255,27 @@ class _WorkspaceState extends State<Workspace> {
     ));
   }
 
+  Future<void> loadAdvisorReview() async {
+    advisorReview={};
+    try {
+      advisorReview=obj(await service.post('/advisor/status',{}));
+      advisorLoadFailed=false;
+    } catch (_) {
+      advisorLoadFailed=true;
+      rethrow;
+    }
+  }
+
   Future<void> loadAdvisorRequests() async {
-    final result=await service.post('/admin/advisor-requests',{});
-    advisorRequests=rows(result['requests']);
+    advisorRequests=[];
+    try {
+      final result=await service.post('/admin/advisor-requests',{});
+      advisorRequests=rows(result['requests']);
+      advisorLoadFailed=false;
+    } catch (_) {
+      advisorLoadFailed=true;
+      rethrow;
+    }
   }
 
 
@@ -2288,7 +2314,8 @@ class _WorkspaceState extends State<Workspace> {
           OutlinedButton.icon(onPressed:busy?null:()=>perform(loadAdvisorRequests),icon:Icon(Icons.refresh),label:Text(t('Refresh','تحديث'))),
         ]),
         space(12),
-        if(advisorRequests.isEmpty) Text(t('No advisor review requests yet.', 'لا توجد طلبات مراجعة حتى الآن.'),style:TextStyle(color:muted))
+        if(advisorLoadFailed) Text(t('Advisor review requests are temporarily unavailable. Refresh to try again.', 'طلبات مراجعة المرشد غير متاحة مؤقتاً. حدّث للمحاولة مجدداً.'),style:TextStyle(color:amber))
+        else if(advisorRequests.isEmpty) Text(t('No advisor review requests yet.', 'لا توجد طلبات مراجعة حتى الآن.'),style:TextStyle(color:muted))
         else ...[
           Text(t('${advisorRequests.length} request(s)', '${advisorRequests.length} طلب/طلبات'),style:TextStyle(color:muted)),
           for(final q in advisorRequests) ...[
@@ -2355,7 +2382,18 @@ class _WorkspaceState extends State<Workspace> {
     final record=await service.post('/profile',{});
     isAdmin=record['isAdmin']==true;
     snapshot=obj(record['snapshot']);confirmed=snapshot['confirmed']==true;
-    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;advisorReview=isAdmin?{}:obj(await service.post('/advisor/status',{}));advisorRequests=isAdmin?rows((await service.post('/admin/advisor-requests',{}))['requests']):[];reportedGpa.clear();reportedCredits.clear();
+    eligibility={};schedule={};saved=rows(record['saved']);draft=[];editingPlan=false;planChecked=false;interpretation={};whatIf={};gpa={};guideResult={};courseChoice=null;expectedGrade=null;advisorRequested=record['advisorRequested']==true;reportedGpa.clear();reportedCredits.clear();
+    // Advisor data is optional. A verified profile must still open the workspace
+    // if the feedback collection is unavailable. Show the error and allow retry.
+    advisorReview={};advisorRequests=[];advisorLoadFailed=false;
+    try {
+      if(isAdmin) { await loadAdvisorRequests(); }
+      else { await loadAdvisorReview(); }
+    } catch (_) {
+      // A lost authentication session is not an optional-data failure.
+      if(!service.connected) rethrow;
+      // The loader records the failure for the advisor panel, not the login form.
+    }
   }
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2423,6 +2461,9 @@ class _WorkspaceState extends State<Workspace> {
                   confirmed = false;
                   planChecked = false;
                   advisorRequested = false;
+                  advisorReview = {};
+                  advisorRequests = [];
+                  advisorLoadFailed = false;
                   courseChoice = null;
                   expectedGrade = null;
                   search.clear();

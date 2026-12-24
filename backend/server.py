@@ -293,7 +293,8 @@ def advisor_status(p:dict,user=Depends(auth)):
     request_id=f"{user[0]}_{k}"
     r=fs(user,'GET',f'masar_advisor_requests/{request_id}')
     if r.status_code==404:return {}
-    if r.status_code!=200:fail(503,'Could not load advisor feedback.')
+    if r.status_code==403:fail(503,'Could not load advisor feedback. Publish the latest Masar Firestore security rules and retry.')
+    if r.status_code!=200:fail(503,'Could not load advisor feedback. Try again later.')
     fields=r.json().get('fields',{})
     if fields.get('ownerUid',{}).get('stringValue')!=user[0]:fail(403,'Not your advisor request.')
     try:return json.loads(fields['payload']['stringValue'])
@@ -323,7 +324,8 @@ def admin_review_advisor_request(p:dict,user=Depends(admin_required)):
 def admin_advisor_requests(p:dict,user=Depends(admin_required)):
     r=fs(user,'GET','masar_advisor_requests',params={'pageSize':100})
     if r.status_code==404:return {'requests':[]}
-    if r.status_code!=200:fail(503,'Could not load advisor review requests.')
+    if r.status_code==403:fail(503,'Could not load advisor review requests. Publish the latest Masar Firestore security rules and retry.')
+    if r.status_code!=200:fail(503,'Could not load advisor review requests. Try again later.')
     requests=[]
     for doc in r.json().get('documents',[]):
         try:
