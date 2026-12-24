@@ -105,28 +105,28 @@
     }
   ],
   "update": {
-    "bytes": 851918,
-    "sha256": "1ea9acf56fc2d88d213bd913377270a431026ffebb74a2d3e240a3562e63acb8",
+    "bytes": 852114,
+    "sha256": "4dbba0096b60a4f173a570cd9f94d76690753b5aa58da70878f43543466bb29e",
     "parts": [
       {
         "name": "web-update.zip.part000",
         "bytes": 256000,
-        "sha256": "fc95e60108e3744f08b386bd4cf0023cc65bfa1cbe82b737906fd96b24486ae6"
+        "sha256": "82b43c10f02ade822109ff5fe79219f85967111ec549071e015ced460f38310f"
       },
       {
         "name": "web-update.zip.part001",
         "bytes": 256000,
-        "sha256": "679869c8dc8f5e3130b354699f35de76414d7bb2595023269f3fe2cb85dfb84f"
+        "sha256": "becc80b6b78e7bae4d01f58db6d23fbaab7a16bcb2a4d838c674ae6d850bd4eb"
       },
       {
         "name": "web-update.zip.part002",
         "bytes": 256000,
-        "sha256": "d55030d06c8bd094c5fc2e0fdc6b9e9a0768d6e101a6e50c34bc32d84a104b4a"
+        "sha256": "215b0c32d9eebf9cd5006da4ed25802b6b62549f27e3498a4db95655ae354ec1"
       },
       {
         "name": "web-update.zip.part003",
-        "bytes": 83918,
-        "sha256": "7fd78445f3005ca5e24b2b387ca81f9d944e929660ead45932517056ce87f08f"
+        "bytes": 84114,
+        "sha256": "7b47a514447bbd28457c371e3028cd139d9accff508e6f6297d1295d3e8485c6"
       }
     ]
   }

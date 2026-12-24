@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from backend.web_entry import mount_website
-from backend import admin_data
+from backend import admin_data, plan_import
 from fastapi.middleware.cors import CORSMiddleware
 
 ROOT=Path(__file__).resolve().parent
@@ -123,16 +123,16 @@ def compute(k,attempts):
         if not isinstance(a,dict) or a.get('code') not in codes or a.get('grade') not in GRADES:fail(400,'Resolve all course codes and grades before confirming.')
         code,g=a['code'],a['grade'];clean.append({'code':code,'grade':g});latest[code]=g
     # Repeated courses and administrative statuses require reconciliation; GPA-base only when unambiguous.
-    if len(latest)!=len(clean) or any(g in {'W','I','IP','EX','P'} for g in latest.values()):
-        fail(400,'Repeated or administrative-status attempts need official reconciliation. The hackathon gateway supports unambiguous graded records only.')
+    if len(latest)!=len(clean) or any(g in {'EX','P'} for g in latest.values()):
+        fail(400,'Repeated, exempt or pass-only attempts need official reconciliation; in-progress, withdrawn and incomplete courses do not count toward GPA or completed credits.')
     hours=sum(codes[c] for c,g in latest.items() if g in POINTS)
     points=sum(codes[c]*POINTS[g] for c,g in latest.items() if g in POINTS)
     if not hours:fail(400,'No GPA-counted credits found.')
     return {'confirmed':True,'attempts':clean,'gpa':round(points/hours,2),'gpaQualityPoints':round(points,2),'gpaCountedCredits':hours,'completedCredits':sum(codes[c] for c,g in latest.items() if g in POINTS and POINTS[g]>=1),'saved':[]}
-def n8n(endpoint,payload):
+def n8n(endpoint,payload,timeout=75):
     if not KEY:fail(503,'Set MASAR_N8N_KEY in backend/.env to match the existing n8n Header Auth credential.')
     try:
-        r=httpx.post(N8N+'/'+endpoint,headers={'X-Masar-Internal-Key':KEY},json=payload,timeout=75)
+        r=httpx.post(N8N+'/'+endpoint,headers={'X-Masar-Internal-Key':KEY},json=payload,timeout=timeout)
         if r.status_code in (401,403): fail(502,'n8n rejected the internal webhook credential.')
         r.raise_for_status();j=r.json()
         if isinstance(j,list) and len(j)==1:j=j[0]
@@ -193,30 +193,6 @@ def ocr(raw):
         return r.stdout.decode('utf-8','replace')
     except HTTPException:raise
     except Exception:fail(422,'Image OCR needs Tesseract installed; add courses manually if extraction fails.')
-def course_rows(raw,ext,k):
-    if ext=='pdf':
-        try:
-            with fitz.open(stream=raw,filetype='pdf') as doc:
-                if len(doc)>8:fail(413,'At most 8 PDF pages.')
-                texts=[]
-                for page in doc:
-                    txt=page.get_text()
-                    if len(re.findall(r'\d{8,}',txt))<1:txt=ocr(page.get_pixmap(matrix=fitz.Matrix(2,2)).tobytes('png'))
-                    texts.append(txt)
-                txt='\n'.join(texts)
-        except HTTPException:raise
-        except Exception:fail(422,'PDF could not be read.')
-    else:txt=ocr(raw)
-    txt=unicodedata.normalize('NFKC',txt).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'))
-    names={c['code']:c['name'] for c in DATA[k]['courses']}
-    matches=list(re.finditer(r'(?<!\d)(?:'+'|'.join(sorted(names,key=len,reverse=True))+r')(?!\d)',txt))
-    result=[]
-    for i,m in enumerate(matches):
-        chunk=txt[m.end():matches[i+1].start() if i+1<len(matches) else len(txt)][:180]
-        grades=re.findall(r'(?<![A-Za-z])(?:A-|B[+-]?|C[+-]?|D\+?|A|F|W|IP|I|P|EX)(?![A-Za-z+\-])',chunk)
-        grade=grades[0] if len(grades)==1 else None
-        result.append({'code':m.group(),'grade':grade})
-    return result[:300],names
 @app.post('/api/plan/extract')
 def extract(p:dict,user=Depends(auth)):
     k=dataset(p,user)
@@ -224,22 +200,35 @@ def extract(p:dict,user=Depends(auth)):
     try:raw=base64.b64decode(p.get('fileBase64',''),validate=True)
     except Exception:fail(400,'Invalid file.')
     if len(raw)>8_000_000:fail(413,'At most 8 MB.')
-    rows,names=course_rows(raw,p['extension'],k)
-    if not rows:return {'rows':[],'message':'No known course codes found. Add courses manually or select the other dataset.'}
+    # Load both active catalogs so a report can select its matching dataset.
+    for other in BASE_DATA:
+        if other!=k: dataset({'dataset':other},user)
+    try:
+        matched,rows,known_count,unattempted=plan_import.extract_candidates(raw,p['extension'],DATA,k,ocr)
+    except HTTPException: raise
+    except (ValueError,RuntimeError,TypeError): fail(422,'The report could not be read. Choose a valid PDF or supported image.')
+    if not rows:return {'rows':[],'dataset':matched,'message':'No attempted courses could be read. Check the selected report or add courses manually.'}
+    names={c['code']:c['name'] for c in DATA[matched]['courses']}
     # Only canonical catalog names/codes and candidate grades leave the local gateway.
-    result=n8n('masar-plan-draft',{'anonymized':True,'lines':[f"{a['code']} {names[a['code']]} {a['grade'] or '?'}" for a in rows],'catalogCodes':list(names)})
-    # AI validates OCR candidates, but cannot introduce a code/grade not present in the local source.
+    # Local extraction remains usable if the AI service is not configured or is unavailable.
+    try:
+        result=n8n('masar-plan-draft',{'anonymized':True,'lines':[f"{a['code']} {names[a['code']]} {a['grade'] or '?'}" for a in rows],'catalogCodes':list(names)},timeout=25)
+    except HTTPException:
+        result={}
     verified=result.get('ok') is True and result.get('kind')=='study_plan_draft' and isinstance(result.get('rows'),list)
     result_rows=result.get('rows',[]) if verified else []
-    unresolved=0
     for i,a in enumerate(rows):
-        candidates=[r for r in result_rows if isinstance(r,dict) and type(r.get('line')) is int and r['line']==i]
-        match=candidates[0] if len(candidates)==1 else {}
-        if not match or match.get('code')!=a['code'] or match.get('grade')!=a['grade'] or match.get('warnings'):
-            a['grade']=None
-            a['needsReview']=True
-        if a['grade'] is None:unresolved+=1
-    return {'rows':rows,'aiDraftVerified':verified,'message':f"AI cross-check complete: {len(rows)} detected rows, {unresolved} need grade review. Review every row and add any missing courses; OCR can miss entries." if verified else 'The AI draft could not be verified. All detected rows require manual grade review.'}
+        if verified:
+            candidates=[r for r in result_rows if isinstance(r,dict) and type(r.get('line')) is int and r['line']==i]
+            match=candidates[0] if len(candidates)==1 else {}
+            if not match or match.get('code')!=a['code'] or match.get('grade')!=a['grade'] or match.get('warnings'):
+                a['grade']=None
+        a['needsReview']=True
+    unresolved=sum(a['grade'] is None for a in rows)
+    message=f"{len(rows)} attempted courses extracted; {unattempted} blank/unattempted rows excluded. {unresolved} grades need manual resolution."
+    if matched!=k:message+=f" Matched the {matched} dataset."
+    message+=' AI cross-check complete; review every row.' if verified else ' AI cross-check unavailable; local candidates are retained for manual review.'
+    return {'rows':rows,'dataset':matched,'matchedCodes':known_count,'unattempted':unattempted,'aiDraftVerified':verified,'message':message}
 @app.post('/api/agent')
 def agent(p:dict,user=Depends(auth)):
     k=dataset(p,user);s,v=read(user,k);snap=snapshot(k,s)

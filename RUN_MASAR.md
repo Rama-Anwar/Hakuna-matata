@@ -62,3 +62,14 @@ The local Flutter UI itself is not verified end-to-end in the cloud browser: bro
 5. An admin whose account was granted/revoked while signed in should sign out and sign back in to refresh the navigation; the server checks the role again on every admin request.
 
 The built-in catalog is still used when no published replacement exists. No Firebase Storage, paid plan, service-account key, or Cloud Function is needed.
+
+### Arabic study-plan reports
+The upload now detects either matching catalog automatically, supports Arabic-Indic digits and visually reversed Arabic PDF course-code columns, and extracts Arabic letter grades and in-progress statuses. Blank future rows are excluded. A+ or other symbols not defined in the supplied grading scale require manual review; no grade is invented. If the n8n cross-check is unavailable, locally extracted candidates remain available for manual review. The source report and identifiers never leave the gateway. Students still need to reconcile official GPA and completed credits before confirming a plan.
+
+Sample QA: the provided alternate catalog contains 61 courses; the timetable contains 11 sections, 10 match the catalog, one is excluded. The two-page provided report matched the alternate dataset, recognized 61 catalog entries, excluded 15 unattempted rows, extracted 46 attempted courses, and flagged 3 unresolved grades without AI. These were tested via backend APIs with simulated Firestore and n8n unavailable. The live Firebase Rules Playground separately allowed the designated admin UID's catalog write and denied an ordinary student's write. Actual production publication via the running gateway must be verified on the local computer because the build environment cannot access Firebase REST.
+
+To independently test the real upload endpoints on Windows with your own Firebase accounts, keep the website server running and open a second PowerShell in the project folder:
+```powershell
+.venv\Scripts\python.exe backend\upload_smoke.py --catalog "C:\path\catalog (2).csv" --timetable "C:\path\timetable(1).csv" --plan "C:\path\plan-report (1).pdf" --dataset alternate --publish
+```
+You will be prompted for the admin and student credentials privately. `--publish` deliberately publishes the selected catalog and timetable; omit it for validation-only plus PDF draft testing. No user passwords or original files are stored.

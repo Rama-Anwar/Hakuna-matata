@@ -179,6 +179,7 @@ class _WorkspaceState extends State<Workspace> {
       planChecked = false,
       advisorRequested = false;
   int index = 0, scheduleIndex = 0;
+  String? planStatus;
   String? pickedFile,
       adminFile,
       adminStatus,
@@ -1120,31 +1121,39 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> choosePlan() async {
-    final f = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
-      withData: true,
-    );
-    if (f == null) return;
-    setState(() => pickedFile = f.files.single.name);
-    if (demo) {
-      setState(
-        () =>
-            notice =
-                'File selected. PDF/image extraction requires the secured backend. You can review the bundled synthetic study plan below.',
-      );
-      return;
-    }
+    if (busy || isAdmin) return;
     await perform(() async {
+      final f = await FilePicker.platform.pickFiles(
+        type: FileType.any, withData: true, allowMultiple: false,
+      );
+      if (f == null) return;
+      final file = f.files.single;
+      final extension = file.name.split('.').last.toLowerCase();
+      if (!['pdf','png','jpg','jpeg','webp'].contains(extension)) {
+        throw Exception('Choose a PDF, PNG, JPG or WEBP report.');
+      }
+      if (file.bytes == null || file.size == 0) {
+        throw Exception('Could not read the selected file. Try choosing it again.');
+      }
+      if (file.size > 8000000) throw Exception('Reports must be smaller than 8 MB.');
       final result = await service.post('/plan/extract', {
-        'fileBase64': base64Encode(f.files.single.bytes!),
-        'extension': f.files.single.extension,
+        'fileBase64': base64Encode(file.bytes!),
+        'extension': extension,
       });
+      final next = result['dataset']?.toString();
+      if (next != null && next != service.dataset) {
+        final old = service.dataset;
+        service.dataset = next;
+        try { await loadProfile(); } catch (_) { service.dataset = old; rethrow; }
+      }
+      pickedFile=file.name;
       draft = rows(result['rows']);
       editingPlan=true;
-      notice=result['message']?.toString();
+      planStatus=result['message']?.toString();
       planChecked = false;
       confirmed = false;
+      reportedGpa.clear();
+      reportedCredits.clear();
     });
   }
 
@@ -1184,7 +1193,7 @@ class _WorkspaceState extends State<Workspace> {
               ),
               space(6),
               const Text(
-                'PDF, PNG, JPG or WEBP · processed in memory',
+                'PDF, PNG, JPG or WEBP · up to 8 MB · processed in memory',
                 style: TextStyle(color: muted),
               ),
               space(18),
@@ -1201,6 +1210,7 @@ class _WorkspaceState extends State<Workspace> {
             ],
           ),
         ),
+        if(planStatus!=null) ...[space(),card(Row(children:[const Icon(Icons.info_outline,color:purple),const SizedBox(width:10),Expanded(child:Text(planStatus!))]),color:lavender)],
         space(),
         grid([
           stat(
@@ -1240,7 +1250,7 @@ class _WorkspaceState extends State<Workspace> {
               if (attempts.isEmpty)
                 const Text('No course attempts available yet.'),
               for (final a in attempts)
-                if (!demo && editingPlan) Padding(padding: const EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(flex:3,child:DropdownButtonFormField<String>(value: courses.any((c)=>c['code']==a['code'])?a['code'] as String?:null,isExpanded:true,decoration:const InputDecoration(labelText:'Course'),items:[for(final c in courses) DropdownMenuItem(value:c['code'] as String,child:Text('${c['code']} · ${c['name']}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState((){a['code']=v;planChecked=false;}))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:gradeOptions.contains(a['grade'])?a['grade'] as String?:null,decoration:const InputDecoration(labelText:'Grade'),items:[for(final g in gradeOptions) DropdownMenuItem(value:g,child:Text(g))],onChanged:(v)=>setState((){a['grade']=v;planChecked=false;}))),IconButton(onPressed:()=>setState((){draft.remove(a);planChecked=false;}),icon:const Icon(Icons.delete_outline))])) else ListTile(
+                if (!demo && editingPlan) Padding(padding: const EdgeInsets.symmetric(vertical:6),child:Row(children:[Expanded(flex:3,child:DropdownButtonFormField<String>(value: courses.any((c)=>c['code']==a['code'])?a['code'] as String?:null,isExpanded:true,decoration:const InputDecoration(labelText:'Course'),items:[for(final c in courses) DropdownMenuItem(value:c['code'] as String,child:Text('${c['code']} · ${c['name']}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState((){a['code']=v;planChecked=false;}))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(value:gradeOptions.contains(a['grade'])?a['grade'] as String?:null,decoration:InputDecoration(labelText:'Grade',helperText:a['sourceGrade']?.toString(),helperMaxLines:2),items:[for(final g in gradeOptions) DropdownMenuItem(value:g,child:Text(g))],onChanged:(v)=>setState((){a['grade']=v;planChecked=false;}))),IconButton(onPressed:()=>setState((){draft.remove(a);planChecked=false;}),icon:const Icon(Icons.delete_outline))])) else ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.book_outlined, color: purple),
                   title: Text(
@@ -1261,7 +1271,7 @@ class _WorkspaceState extends State<Workspace> {
               if (!demo) ...[
                 OutlinedButton.icon(onPressed:busy?null:()=>setState((){if(!editingPlan){draft=rows(snapshot['attempts']);editingPlan=true;} draft.add({'code':null,'grade':null});confirmed=false;planChecked=false;}),icon:const Icon(Icons.add),label:const Text('Add course manually')),
                 if(editingPlan)...[
-                  const Text('Review every attempt and enter the official printed totals. Repeated courses and administrative grades require reconciliation.'),
+                  const Text('Review every extracted grade and enter the official printed totals. Blank future courses are excluded; non-graded or ambiguous statuses need reconciliation.'),
                   space(8),
                   TextField(controller:reportedGpa,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Official GPA (out of 4)')),
                   space(8),TextField(controller:reportedCredits,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Official completed credits')),
@@ -2319,6 +2329,8 @@ class _WorkspaceState extends State<Workspace> {
                   service.signOut();
                   account = null;
                   isAdmin = false;
+                  planStatus = null;
+                  pickedFile = null;
                   clearAdminDraft();
                   notice = null;
                   index = 0;
